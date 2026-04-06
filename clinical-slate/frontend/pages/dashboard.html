@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — Clinical Slate</title>
+  <meta name="description" content="Panel principal de gestión — Secretaría de Salud Municipal">
+  <link rel="stylesheet" href="../css/clinical-slate.css">
+  <script>window.API_BASE_URL = 'http://localhost:3000/api';</script>
+</head>
+<body>
+<div class="app-layout">
+
+  <!-- ═══ SIDEBAR ═══════════════════════════════════════════════════════════ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar__brand">
+      <div class="sidebar__logo">
+        <span class="material-symbols-outlined icon-filled">local_hospital</span>
+      </div>
+      <div>
+        <div class="sidebar__title">Secretaría de Salud</div>
+        <div class="sidebar__subtitle">Clinical Slate</div>
+      </div>
+    </div>
+
+    <nav class="sidebar__nav" aria-label="Navegación principal">
+      <div class="nav-section">
+        <div class="nav-section__label">Principal</div>
+        <a href="dashboard.html" class="nav-item active" id="nav-dashboard">
+          <span class="material-symbols-outlined">dashboard</span> Dashboard
+        </a>
+        <a href="notificaciones.html" class="nav-item" id="nav-notif">
+          <span class="material-symbols-outlined">notifications</span>
+          Notificaciones
+          <span class="nav-badge" id="notif-badge" style="display:none;">0</span>
+        </a>
+      </div>
+
+      <div class="nav-section" data-require-admin>
+        <div class="nav-section__label">Gestión de Casos</div>
+        <a href="caso-paso1-info-inicial.html" class="nav-item" id="nav-nuevo">
+          <span class="material-symbols-outlined">add_circle</span> Registrar Caso
+        </a>
+        <a href="consultar-casos.html" class="nav-item">
+          <span class="material-symbols-outlined">folder_open</span> Consultar Casos
+        </a>
+        <a href="seguimiento.html" class="nav-item">
+          <span class="material-symbols-outlined">timeline</span> Seguimiento
+        </a>
+        <a href="atencion-salud.html" class="nav-item">
+          <span class="material-symbols-outlined">medical_services</span> Atención en Salud
+        </a>
+      </div>
+
+      <div class="nav-section" data-require-admin>
+        <div class="nav-section__label">Informes</div>
+        <a href="reportes.html" class="nav-item">
+          <span class="material-symbols-outlined">bar_chart</span> Reportes
+        </a>
+      </div>
+    </nav>
+
+    <div class="sidebar__footer">
+      <div class="user-card">
+        <div class="user-avatar">
+          <span class="material-symbols-outlined">person</span>
+        </div>
+        <div class="user-info">
+          <div class="user-info__name" data-user-nombre>Cargando...</div>
+          <div class="user-info__entity" data-user-entidad></div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="logout()" title="Cerrar sesión" style="padding:4px;">
+          <span class="material-symbols-outlined" style="font-size:18px;">logout</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═══ TOPBAR ════════════════════════════════════════════════════════════ -->
+  <header class="topbar">
+    <div class="flex gap-3">
+      <span class="topbar__title">Dashboard</span>
+      <span class="text-muted text-sm" data-user-sector style="align-self:center;"></span>
+    </div>
+    <div class="topbar__actions">
+      <button class="btn btn-ghost btn-sm" id="btn-refresh" title="Actualizar datos">
+        <span class="material-symbols-outlined">refresh</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ═══ CONTENIDO PRINCIPAL ════════════════════════════════════════════════ -->
+  <main class="main-content">
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid" id="kpi-grid">
+      <div class="kpi-card" style="--kpi-accent: var(--color-primary-500);">
+        <div class="kpi-card__icon"><span class="material-symbols-outlined">folder</span></div>
+        <div class="kpi-card__label">Total Casos</div>
+        <div class="kpi-card__value" id="kpi-total">—</div>
+      </div>
+      <div class="kpi-card" style="--kpi-accent: var(--color-warning);">
+        <div class="kpi-card__icon"><span class="material-symbols-outlined">folder_open</span></div>
+        <div class="kpi-card__label">Casos Abiertos</div>
+        <div class="kpi-card__value" id="kpi-abiertos">—</div>
+      </div>
+      <div class="kpi-card" style="--kpi-accent: var(--color-error);">
+        <div class="kpi-card__icon"><span class="material-symbols-outlined">notifications_active</span></div>
+        <div class="kpi-card__label">Notificaciones Pendientes</div>
+        <div class="kpi-card__value" id="kpi-notif">—</div>
+      </div>
+      <div class="kpi-card" style="--kpi-accent: var(--color-success);">
+        <div class="kpi-card__icon"><span class="material-symbols-outlined">check_circle</span></div>
+        <div class="kpi-card__label">Casos Cerrados</div>
+        <div class="kpi-card__value" id="kpi-cerrados">—</div>
+      </div>
+    </div>
+
+    <!-- Distribución por tipo + Tendencia -->
+    <div style="display:grid; grid-template-columns: 1fr 2fr; gap:16px; margin-bottom:24px;" id="charts-row">
+
+      <!-- Distribución tipo evento -->
+      <div class="card">
+        <div class="card__header">
+          <h2 class="card__title">
+            <span class="material-symbols-outlined">donut_small</span>
+            Distribución por Tipo
+          </h2>
+        </div>
+        <div class="card__body" id="chart-tipos">
+          <div class="empty-state"><span class="material-symbols-outlined">hourglass_empty</span><div class="empty-state__title">Cargando...</div></div>
+        </div>
+      </div>
+
+      <!-- Tendencia mensual -->
+      <div class="card">
+        <div class="card__header">
+          <h2 class="card__title">
+            <span class="material-symbols-outlined">trending_up</span>
+            Tendencia Mensual (últimos 12 meses)
+          </h2>
+        </div>
+        <div class="card__body" id="chart-tendencia" style="min-height:160px;">
+          <div class="empty-state"><span class="material-symbols-outlined">show_chart</span><div class="empty-state__title">Cargando...</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Últimos casos + Notificaciones sin confirmar -->
+    <div style="display:grid; grid-template-columns: 2fr 1fr; gap:16px;">
+
+      <!-- Tabla últimos 5 casos -->
+      <div class="card" data-require-admin>
+        <div class="card__header">
+          <h2 class="card__title">
+            <span class="material-symbols-outlined">folder_special</span>
+            Últimos Casos Registrados
+          </h2>
+          <a href="consultar-casos.html" class="btn btn-ghost btn-sm">
+            Ver todos <span class="material-symbols-outlined">chevron_right</span>
+          </a>
+        </div>
+        <div id="tabla-ultimos-casos">
+          <div class="table-wrapper">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Tipo</th>
+                  <th>Estado</th>
+                  <th>Notif.</th>
+                  <th>Fecha</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-ultimos"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel notificaciones recientes sin confirmar -->
+      <div class="card">
+        <div class="card__header">
+          <h2 class="card__title" style="color:var(--color-warning);">
+            <span class="material-symbols-outlined">notifications_active</span>
+            Pendientes de Confirmar
+          </h2>
+        </div>
+        <div id="panel-notif-recientes" style="max-height:320px; overflow-y:auto;">
+          <div class="empty-state" style="padding:24px;">
+            <span class="material-symbols-outlined">hourglass_empty</span>
+            <div class="empty-state__title">Cargando...</div>
+          </div>
+        </div>
+        <div class="card__footer" style="text-align:center;">
+          <a href="notificaciones.html" class="btn btn-secondary btn-sm w-full">
+            Ver todas las notificaciones
+          </a>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  const user = requireAuth();
+  populateUserUI();
+
+  // Ocultar secciones admin para entidades externas
+  if (user && user.rol_entidad !== 'secretaria_salud') {
+    document.querySelectorAll('[data-require-admin]').forEach(el => el.style.display = 'none');
+    document.getElementById('charts-row').style.gridTemplateColumns = '1fr';
+  }
+
+  // ─── Cargar dashboard ─────────────────────────────────────────────
+  async function loadDashboard() {
+    try {
+      // endpoint v2: /dashboard/stats (solo admin) | /notificaciones (todos)
+      const [statsData, notifData] = await Promise.allSettled([
+        user.rol_entidad === 'secretaria_salud'
+          ? api.get('/dashboard/stats')
+          : Promise.resolve(null),
+        api.get('/notificaciones', { estado: 'pendiente', limit: 10 }),
+      ]);
+
+      // ── KPIs (solo admin)
+      if (statsData.status === 'fulfilled' && statsData.value) {
+        const s = statsData.value;
+        document.getElementById('kpi-total').textContent    = s.total_casos ?? 0;
+        document.getElementById('kpi-abiertos').textContent = s.casos_abiertos ?? 0;
+        document.getElementById('kpi-notif').textContent    = s.notificaciones_pendientes ?? 0;
+        document.getElementById('kpi-cerrados').textContent = s.casos_cerrados ?? 0;
+
+        // Badge nav
+        if (s.notificaciones_pendientes > 0) {
+          const badge = document.getElementById('notif-badge');
+          badge.textContent = s.notificaciones_pendientes;
+          badge.style.display = '';
+        }
+
+        // Gráfico tipos (schema v2: violencia/sustancias/suicidio)
+        renderTipos('chart-tipos', s.por_tipo);
+        renderTendencia('chart-tendencia', s.tendencia_mensual ?? []);
+
+        // Últimos casos
+        loadUltimosCasos();
+      }
+
+      // ── Notificaciones pendientes (todos los roles)
+      if (notifData.status === 'fulfilled' && notifData.value) {
+        const notifs = notifData.value.data ?? [];
+        const pending = notifData.value.meta?.pendientes_propias ?? 0;
+
+        if (pending > 0) {
+          document.getElementById('notif-badge').textContent = pending;
+          document.getElementById('notif-badge').style.display = '';
+          document.getElementById('kpi-notif').textContent = pending;
+        }
+
+        renderNotifRecientes(notifs);
+      }
+
+    } catch (err) {
+      toast.error('Error al cargar el dashboard: ' + err.message);
+    }
+  }
+
+  async function loadUltimosCasos() {
+    try {
+      const data = await api.get('/casos', { limit: 5, page: 1 });
+      const rows = data.data ?? [];
+      const tbody = document.getElementById('tbody-ultimos');
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted" style="padding:24px;">Sin casos registrados</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(c => `
+        <tr>
+          <td style="font-family:var(--font-mono); font-size:0.8rem;">${escapeHtml(c.codigo ?? '—')}</td>
+          <td>${badgeTipoEvento(c.tipo_evento)}</td>
+          <td>${badgeEstadoCaso(c.estado)}</td>
+          <td>
+            ${parseInt(c.notif_pendientes ?? 0) > 0
+              ? `<span class="badge badge-estado-pendiente">${c.notif_pendientes}</span>`
+              : '<span class="text-muted">—</span>'}
+          </td>
+          <td class="text-xs text-muted">${formatDate(c.fecha_registro)}</td>
+        </tr>
+      `).join('');
+    } catch { /* silenciar error de tabla */ }
+  }
+
+  function renderNotifRecientes(notifs) {
+    const panel = document.getElementById('panel-notif-recientes');
+    if (!notifs.length) {
+      panel.innerHTML = `<div class="empty-state" style="padding:24px;">
+        <span class="material-symbols-outlined" style="color:var(--color-success);">check_circle</span>
+        <div class="empty-state__title">Sin pendientes</div>
+        <div class="empty-state__desc">Todas las notificaciones están confirmadas.</div>
+      </div>`;
+      return;
+    }
+    panel.innerHTML = notifs.map(n => `
+      <div style="padding:12px 16px; border-top:1px solid var(--color-border);">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+          <span style="width:8px;height:8px;border-radius:50%;background:var(--color-warning);flex-shrink:0;"></span>
+          <span class="text-sm font-semibold">${escapeHtml(n.caso_codigo ?? n.id_caso)}</span>
+          ${badgeTipoEvento(n.tipo_evento ?? '')}
+        </div>
+        <div class="text-xs text-muted" style="padding-left:16px;">
+          ${escapeHtml(n.motivo ?? '—')} · ${timeAgo(n.fecha_generacion)}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ─── Gráfico: distribución por tipo ──────────────────────────────
+  function renderTipos(containerId, porTipo) {
+    const container = document.getElementById(containerId);
+    const tipos = [
+      { key: 'violencia',  label: 'Violencia',  color: 'var(--color-violencia)'  },
+      { key: 'sustancias', label: 'Sustancias',  color: 'var(--color-sustancias)' },
+      { key: 'suicidio',   label: 'Suicidio',    color: 'var(--color-suicidio)'   },
+    ];
+    if (!porTipo) {
+      container.innerHTML = '<div class="empty-state"><span class="material-symbols-outlined">inbox</span><div class="empty-state__title">Sin datos</div></div>';
+      return;
+    }
+    const total = Object.values(porTipo).reduce((a, b) => a + b, 0);
+    container.innerHTML = tipos.map(t => {
+      const val = porTipo[t.key] ?? 0;
+      const pct = total > 0 ? Math.round((val / total) * 100) : 0;
+      return `
+        <div style="margin-bottom: 16px;">
+          <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+            <span class="text-sm">${t.label}</span>
+            <span class="text-sm font-semibold">${val} <span class="text-muted">(${pct}%)</span></span>
+          </div>
+          <div style="height:10px; background:var(--color-surface-2); border-radius:6px; overflow:hidden;">
+            <div style="height:100%; width:${pct}%; background:${t.color}; border-radius:6px; transition:width 0.6s ease;"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ─── Gráfico: tendencia mensual ───────────────────────────────────
+  function renderTendencia(containerId, data) {
+    const container = document.getElementById(containerId);
+    if (!data?.length) {
+      container.innerHTML = '<div class="empty-state"><span class="material-symbols-outlined">show_chart</span><div class="empty-state__title">Sin datos de tendencia</div></div>';
+      return;
+    }
+    const max = Math.max(...data.map(d => parseInt(d.total)), 1);
+    container.innerHTML = `
+      <div style="display:flex; align-items:flex-end; gap:6px; height:130px; padding:0 4px 0;">
+        ${data.map(item => {
+          const h = Math.max((parseInt(item.total) / max) * 100, 3);
+          return `
+            <div style="flex:1; display:flex; flex-direction:column; align-items:center; gap:4px;" title="${item.mes}: ${item.total} casos">
+              <span class="text-xs text-muted">${item.total > 0 ? item.total : ''}</span>
+              <div style="width:100%; height:${h}%; min-height:4px;
+                          background:linear-gradient(to top, var(--color-primary-700), var(--color-primary-400));
+                          border-radius:4px 4px 0 0; transition:height 0.6s ease;"></div>
+              <span class="text-xs text-muted" style="writing-mode:horizontal-tb; white-space:nowrap; font-size:0.65rem;">
+                ${(item.mes ?? '').slice(5,7)}/25
+              </span>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  document.getElementById('btn-refresh').addEventListener('click', loadDashboard);
+  loadDashboard();
+</script>
+</body>
+</html>

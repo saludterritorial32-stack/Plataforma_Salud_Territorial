@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nuevo Caso — Paso 1 — Clinical Slate</title>
+  <link rel="stylesheet" href="../css/clinical-slate.css">
+  <script>window.API_BASE_URL = 'http://localhost:3000/api';</script>
+</head>
+<body>
+<div class="app-layout">
+  <!-- SIDEBAR (mismo componente) -->
+  <aside class="sidebar">
+    <div class="sidebar__brand">
+      <div class="sidebar__logo"><span class="material-symbols-outlined icon-filled">local_hospital</span></div>
+      <div><div class="sidebar__title">Clinical Slate</div><div class="sidebar__subtitle">Secretaría de Salud</div></div>
+    </div>
+    <nav class="sidebar__nav">
+      <div class="nav-section">
+        <a href="dashboard.html" class="nav-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
+        <a href="consultar-casos.html" class="nav-item"><span class="material-symbols-outlined">folder_open</span>Casos</a>
+        <a href="notificaciones.html" class="nav-item"><span class="material-symbols-outlined">notifications</span>Notificaciones</a>
+        <a href="caso-paso1-info-inicial.html" class="nav-item active"><span class="material-symbols-outlined">add_circle</span>Nuevo Caso</a>
+      </div>
+    </nav>
+    <div class="sidebar__footer">
+      <div class="user-card">
+        <div class="user-avatar"><span class="material-symbols-outlined">person</span></div>
+        <div class="user-info">
+          <div class="user-info__name" data-user-nombre>—</div>
+          <div class="user-info__entity" data-user-entidad></div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="logout()"><span class="material-symbols-outlined" style="font-size:18px;">logout</span></button>
+      </div>
+    </div>
+  </aside>
+
+  <header class="topbar">
+    <div class="topbar__title">Registrar Nuevo Caso</div>
+  </header>
+
+  <main class="main-content">
+    <!-- STEPPER -->
+    <div class="stepper">
+      <div class="step step--active">
+        <div style="display:flex; flex-direction:column; align-items:center;">
+          <div class="step__indicator">1</div>
+          <div class="step__label">Info Inicial</div>
+        </div>
+        <div class="step__connector"></div>
+      </div>
+      <div class="step">
+        <div style="display:flex; flex-direction:column; align-items:center;">
+          <div class="step__indicator">2</div>
+          <div class="step__label">Persona Afectada</div>
+        </div>
+        <div class="step__connector"></div>
+      </div>
+      <div class="step">
+        <div style="display:flex; flex-direction:column; align-items:center;">
+          <div class="step__indicator">3</div>
+          <div class="step__label">Acudiente / Agresor</div>
+        </div>
+        <div class="step__connector"></div>
+      </div>
+      <div class="step">
+        <div style="display:flex; flex-direction:column; align-items:center;">
+          <div class="step__indicator">4</div>
+          <div class="step__label">Detalle Ruta</div>
+        </div>
+        <div class="step__connector"></div>
+      </div>
+      <div class="step">
+        <div style="display:flex; flex-direction:column; align-items:center;">
+          <div class="step__indicator">5</div>
+          <div class="step__label">Resultado</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="max-width: 720px; margin: 0 auto;">
+      <div class="card__header">
+        <h2 class="card__title">
+          <span class="material-symbols-outlined">info</span>
+          Paso 1 — Información Inicial del Caso
+        </h2>
+      </div>
+      <div class="card__body">
+        <form id="form-paso1" novalidate>
+
+          <!-- Ruta de Atención -->
+          <div class="form-group">
+            <label class="form-label required">Ruta de Atención</label>
+            <div class="ruta-cards">
+              <div class="ruta-card ruta-violencia" data-ruta="violencia" id="ruta-violencia" role="radio" tabindex="0" aria-checked="false">
+                <span class="material-symbols-outlined ruta-card__icon icon-filled">gavel</span>
+                <span class="ruta-card__label">Violencia</span>
+              </div>
+              <div class="ruta-card ruta-sustancias" data-ruta="sustancias" id="ruta-sustancias" role="radio" tabindex="0" aria-checked="false">
+                <span class="material-symbols-outlined ruta-card__icon icon-filled">science</span>
+                <span class="ruta-card__label">Sustancias Psicoactivas</span>
+              </div>
+              <div class="ruta-card ruta-suicidio" data-ruta="suicidio" id="ruta-suicidio" role="radio" tabindex="0" aria-checked="false">
+                <span class="material-symbols-outlined ruta-card__icon icon-filled">psychology</span>
+                <span class="ruta-card__label">Conducta Suicida</span>
+              </div>
+            </div>
+            <input type="hidden" id="tipo_evento" name="tipo_evento" required>
+            <div class="form-error" id="err-ruta" style="display:none;">Seleccione un tipo de evento</div>
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- Sector geográfico -->
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label required" for="sector_geografico">Sector Geográfico</label>
+              <select id="sector_geografico" name="sector_geografico" class="form-control" required>
+              <!-- Schema v2: valores en minúsculas -->
+              <option value="">Seleccione sector...</option>
+              <option value="norte">Norte</option>
+              <option value="sur">Sur</option>
+              <option value="oriente">Oriente</option>
+              <option value="occidente">Occidente</option>
+              <option value="centro">Centro</option>
+              <option value="rural">Rural</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="municipio">Municipio</label>
+              <input type="text" id="municipio" name="municipio" class="form-control" placeholder="Municipio del hecho">
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="barrio">Barrio / Vereda</label>
+              <input type="text" id="barrio" name="barrio" class="form-control" placeholder="Barrio o vereda">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="fecha_evento">Fecha del Evento</label>
+              <input type="date" id="fecha_evento" name="fecha_evento" class="form-control"
+                     max="">
+            </div>
+          </div>
+
+        </form>
+      </div>
+      <div class="card__footer" style="display:flex; justify-content:flex-end; gap:8px;">
+        <a href="consultar-casos.html" class="btn btn-secondary">Cancelar</a>
+        <button class="btn btn-primary" id="btn-siguiente">
+          Siguiente
+          <span class="material-symbols-outlined">arrow_forward</span>
+        </button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  requireAuth();
+  populateUserUI();
+
+  // Límite máximo de fecha
+  document.getElementById('fecha_evento').max = new Date().toISOString().split('T')[0];
+
+  // Selección de ruta
+  let rutaSeleccionada = null;
+  document.querySelectorAll('.ruta-card').forEach(card => {
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.ruta-card').forEach(c => {
+        c.classList.remove('selected');
+        c.setAttribute('aria-checked', 'false');
+      });
+      card.classList.add('selected');
+      card.setAttribute('aria-checked', 'true');
+      rutaSeleccionada = card.dataset.ruta;
+      document.getElementById('ruta_atencion').value = rutaSeleccionada;
+      document.getElementById('err-ruta').style.display = 'none';
+    });
+
+    card.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click(); }
+    });
+  });
+
+  // Submit Paso 1
+  document.getElementById('btn-siguiente').addEventListener('click', async () => {
+    if (!rutaSeleccionada) {
+      document.getElementById('err-ruta').style.display = 'block';
+      return;
+    }
+    const sector = document.getElementById('sector_geografico').value;
+    if (!sector) {
+      document.getElementById('sector_geografico').classList.add('is-invalid');
+      toast.error('Seleccione un sector geográfico');
+      return;
+    }
+
+    const btn = document.getElementById('btn-siguiente');
+    setLoading(btn, true);
+
+    try {
+      const body = {
+        tipo_evento:       rutaSeleccionada,  // schema v2: minúsculas
+        sector_caso:        sector,
+        municipio:          document.getElementById('municipio').value.trim() || null,
+        barrio:             document.getElementById('barrio').value.trim() || null,
+        fecha_evento:       document.getElementById('fecha_evento').value || null,
+      };
+
+      const result = await api.post('/casos', body);
+      sessionStorage.setItem('cs_caso_id', result.id);
+      sessionStorage.setItem('cs_caso_codigo', result.codigo);
+      sessionStorage.setItem('cs_caso_ruta', rutaSeleccionada);
+      sessionStorage.setItem('cs_caso_paso', '1');
+
+      // Actualizar campo oculto con el nombre correcto
+      sessionStorage.setItem('cs_caso_paso', '1');
+      toast.success(`Caso ${result.codigo ?? result.codigo_caso} iniciado`);
+      setTimeout(() => {
+        window.location.href = 'caso-paso2-persona-afectada.html';
+      }, 800);
+    } catch (err) {
+      toast.error(err.message ?? 'Error al crear el caso');
+      setLoading(btn, false);
+    }
+  });
+
+  // Mapear el click del card al campo oculto correcto
+  document.querySelectorAll('.ruta-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const hiddenInput = document.getElementById('tipo_evento') ||
+                          document.getElementById('ruta_atencion');
+      if (hiddenInput) hiddenInput.value = card.dataset.ruta;
+    });
+  });
+</script>
+</body>
+</html>

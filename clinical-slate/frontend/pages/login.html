@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Iniciar Sesión — Secretaría de Salud Municipal</title>
+  <meta name="description" content="Plataforma administrativa Clinical Slate — Acceso restringido al personal autorizado de la Secretaría de Salud Municipal.">
+  <link rel="stylesheet" href="../css/clinical-slate.css">
+  <script>window.API_BASE_URL = 'http://localhost:3000/api';</script>
+  <style>
+    .login-brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(13,121,193,0.12);
+      border: 1px solid rgba(13,121,193,0.25);
+      border-radius: var(--radius-full);
+      padding: 3px 12px;
+      font-size: 0.75rem;
+      color: var(--color-primary-300);
+      margin-bottom: 12px;
+    }
+    .login-brand-badge .material-symbols-outlined { font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="login-page">
+    <div class="login-card">
+
+      <!-- Logo institucional -->
+      <div class="login-card__logo" aria-hidden="true">
+        <span class="material-symbols-outlined icon-filled">local_hospital</span>
+      </div>
+
+      <div class="text-center" style="margin-bottom: 28px;">
+        <div class="login-brand-badge">
+          <span class="material-symbols-outlined">shield</span>
+          Plataforma Administrativa
+        </div>
+        <h1 style="font-size: 1.375rem; margin-bottom: 6px;">Secretaría de Salud</h1>
+        <p class="text-muted text-sm">Clinical Slate — Sistema de Gestión de Casos</p>
+      </div>
+
+      <!-- Formulario de login -->
+      <form id="login-form" novalidate autocomplete="on">
+
+        <div class="form-group">
+          <label class="form-label required" for="correo">Correo institucional</label>
+          <div style="position: relative;">
+            <span class="material-symbols-outlined"
+                  style="position:absolute; left:10px; top:50%; transform:translateY(-50%);
+                         color:var(--color-text-muted); font-size:18px; pointer-events:none;">
+              alternate_email
+            </span>
+            <input
+              type="email"
+              id="correo"
+              name="correo"
+              class="form-control"
+              placeholder="usuario@secretariasalud.gov.co"
+              autocomplete="username email"
+              style="padding-left: 36px;"
+              required
+            >
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label required" for="password">Contraseña</label>
+          <div style="position: relative;">
+            <span class="material-symbols-outlined"
+                  style="position:absolute; left:10px; top:50%; transform:translateY(-50%);
+                         color:var(--color-text-muted); font-size:18px; pointer-events:none;">
+              lock
+            </span>
+            <input
+              type="password"
+              id="password"
+              name="password"
+              class="form-control"
+              placeholder="••••••••"
+              autocomplete="current-password"
+              style="padding-left: 36px; padding-right: 42px;"
+              required
+            >
+            <button
+              type="button"
+              id="toggle-password"
+              aria-label="Mostrar contraseña"
+              style="position:absolute; right:8px; top:50%; transform:translateY(-50%);
+                     background:none; border:none; cursor:pointer;
+                     color:var(--color-text-muted); padding:4px; display:grid; place-items:center;"
+            >
+              <span class="material-symbols-outlined" id="toggle-icon" style="font-size:20px;">visibility</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mensaje de error -->
+        <div id="login-error" class="form-error" style="display:none; margin-bottom:12px;" role="alert"></div>
+
+        <button type="submit" class="btn btn-primary w-full btn-lg" id="btn-login"
+                style="box-shadow: 0 10px 15px -3px rgba(13,121,193,0.3); margin-top:4px;">
+          <span class="material-symbols-outlined">login</span>
+          Iniciar sesión
+        </button>
+      </form>
+
+      <div class="divider"></div>
+
+      <p class="text-center text-xs text-muted">
+        <span class="material-symbols-outlined" style="font-size:14px; vertical-align:middle;">security</span>
+        Acceso Restringido — Personal autorizado únicamente.<br>
+        Los accesos son gestionados por la Secretaría de Salud Municipal.
+      </p>
+    </div>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script>
+    // Redirigir si ya tiene sesión activa
+    if (isAuthenticated()) window.location.href = 'dashboard.html';
+
+    // ─── Toggle contraseña ────────────────────────────────────────
+    document.getElementById('toggle-password').addEventListener('click', function() {
+      const input = document.getElementById('password');
+      const icon  = document.getElementById('toggle-icon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.textContent = 'visibility_off';
+      } else {
+        input.type = 'password';
+        icon.textContent = 'visibility';
+      }
+    });
+
+    // ─── Submit del formulario ────────────────────────────────────
+    document.getElementById('login-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const btn     = document.getElementById('btn-login');
+      const errorEl = document.getElementById('login-error');
+
+      errorEl.style.display = 'none';
+      btn.disabled   = true;
+      btn.innerHTML  = '<span class="spinner"></span> Verificando...';
+
+      try {
+        // CRÍTICO: campo 'correo' (no username) — alineado al nuevo schema
+        const correo   = document.getElementById('correo').value.trim().toLowerCase();
+        const password = document.getElementById('password').value;
+
+        if (!correo || !password) {
+          throw new Error('Complete todos los campos');
+        }
+
+        await login(correo, password);  // auth.js → POST /api/auth/login { correo, password }
+
+      } catch (err) {
+        errorEl.textContent = err.message ?? 'Credenciales inválidas. Intente nuevamente.';
+        errorEl.style.display = 'block';
+        btn.disabled  = false;
+        btn.innerHTML = '<span class="material-symbols-outlined">login</span> Iniciar sesión';
+      }
+    });
+  </script>
+</body>
+</html>

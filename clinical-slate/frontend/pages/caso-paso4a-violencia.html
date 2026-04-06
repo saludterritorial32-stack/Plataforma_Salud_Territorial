@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nuevo Caso — Violencia — Clinical Slate</title>
+  <link rel="stylesheet" href="../css/clinical-slate.css">
+  <script>window.API_BASE_URL = 'http://localhost:3000/api';</script>
+  <style>
+    .tipo-violencia-grid { display:grid; grid-template-columns: repeat(3,1fr); gap:8px; }
+    .tipo-violencia-item { display:flex; align-items:center; gap:8px; padding:10px; border-radius:var(--radius-md); border:1px solid var(--color-border); background:var(--color-surface-2); cursor:pointer; transition:all var(--transition-fast); }
+    .tipo-violencia-item:hover { border-color: var(--color-primary-600); }
+    .tipo-violencia-item input[type=checkbox] { accent-color: var(--color-primary-400); width:16px; height:16px; flex-shrink:0; }
+    .tipo-violencia-item.checked { border-color:var(--color-violencia); background: rgba(192,57,43,0.1); }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar__brand"><div class="sidebar__logo"><span class="material-symbols-outlined icon-filled">local_hospital</span></div><div><div class="sidebar__title">Clinical Slate</div><div class="sidebar__subtitle">Secretaría de Salud</div></div></div>
+    <nav class="sidebar__nav"><div class="nav-section"><a href="dashboard.html" class="nav-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a><a href="consultar-casos.html" class="nav-item"><span class="material-symbols-outlined">folder_open</span>Casos</a><a href="caso-paso1-info-inicial.html" class="nav-item active"><span class="material-symbols-outlined">add_circle</span>Nuevo Caso</a></div></nav>
+    <div class="sidebar__footer"><div class="user-card"><div class="user-avatar"><span class="material-symbols-outlined">person</span></div><div class="user-info"><div class="user-info__name" data-user-nombre>—</div><div class="user-info__entity" data-user-entidad></div></div><button class="btn btn-ghost btn-sm" onclick="logout()"><span class="material-symbols-outlined" style="font-size:18px;">logout</span></button></div></div>
+  </aside>
+
+  <header class="topbar"><div class="topbar__title">Caso Violencia — <span id="caso-codigo"></span></div></header>
+
+  <main class="main-content">
+    <div class="stepper">
+      <div class="step step--done"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator"><span class="material-symbols-outlined" style="font-size:16px;">check</span></div><div class="step__label">Info Inicial</div></div><div class="step__connector"></div></div>
+      <div class="step step--done"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator"><span class="material-symbols-outlined" style="font-size:16px;">check</span></div><div class="step__label">Persona Afectada</div></div><div class="step__connector"></div></div>
+      <div class="step step--done"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator"><span class="material-symbols-outlined" style="font-size:16px;">check</span></div><div class="step__label">Acudiente / Agresor</div></div><div class="step__connector"></div></div>
+      <div class="step step--active"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator">4</div><div class="step__label">Violencia</div></div><div class="step__connector"></div></div>
+      <div class="step"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator">5</div><div class="step__label">Resultado</div></div></div>
+    </div>
+
+    <div class="card" style="max-width:720px;margin:0 auto;">
+      <div class="card__header">
+        <h2 class="card__title"><span class="material-symbols-outlined" style="color:var(--color-violencia);">gavel</span>Paso 4A — Detalles de Violencia</h2>
+        <span class="badge badge-violencia">Ruta Violencia</span>
+      </div>
+      <div class="card__body">
+        <form id="form-4a" novalidate>
+          <div class="form-group">
+            <label class="form-label required">Tipo(s) de Violencia</label>
+            <div class="tipo-violencia-grid" id="tipos-violencia">
+              <label class="tipo-violencia-item"><input type="checkbox" value="FISICA"> Violencia Física</label>
+              <label class="tipo-violencia-item"><input type="checkbox" value="PSICOLOGICA"> Violencia Psicológica</label>
+              <label class="tipo-violencia-item"><input type="checkbox" value="SEXUAL"> Violencia Sexual</label>
+              <label class="tipo-violencia-item"><input type="checkbox" value="ECONOMICA"> Violencia Económica</label>
+              <label class="tipo-violencia-item"><input type="checkbox" value="NEGLIGENCIA"> Negligencia / Abandono</label>
+              <label class="tipo-violencia-item"><input type="checkbox" value="OTRAS"> Otras</label>
+            </div>
+            <div class="form-error" id="err-tipos" style="display:none;">Seleccione al menos un tipo de violencia</div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="form-group">
+            <label class="form-label" for="lugar_hecho">Lugar del Hecho</label>
+            <input type="text" id="lugar_hecho" class="form-control" placeholder="Domicilio, vía pública, institución...">
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">¿Hay Denuncia Penal?</label>
+              <div class="flex gap-3" style="margin-top:8px;">
+                <label class="flex gap-2" style="cursor:pointer;">
+                  <input type="radio" name="hay_denuncia" value="si"> Sí
+                </label>
+                <label class="flex gap-2" style="cursor:pointer;">
+                  <input type="radio" name="hay_denuncia" value="no"> No
+                </label>
+              </div>
+            </div>
+            <div class="form-group" id="grupo-num-denuncia" style="display:none;">
+              <label class="form-label" for="num_denuncia">Número de Denuncia</label>
+              <input type="text" id="num_denuncia" class="form-control" placeholder="Número de radicado">
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="card__footer" style="display:flex;justify-content:space-between;">
+        <a href="caso-paso3-acudiente-agresor.html" class="btn btn-secondary"><span class="material-symbols-outlined">arrow_back</span> Anterior</a>
+        <button class="btn btn-primary" id="btn-finalizar">
+          <span class="material-symbols-outlined">send</span> Finalizar y Notificar
+        </button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  requireAuth(); populateUserUI();
+  const casoId = sessionStorage.getItem('cs_caso_id');
+  if (!casoId) window.location.href = 'caso-paso1-info-inicial.html';
+  document.getElementById('caso-codigo').textContent = sessionStorage.getItem('cs_caso_codigo') ?? '';
+
+  // Estilos de checkboxes
+  document.querySelectorAll('.tipo-violencia-item input').forEach(cb => {
+    cb.addEventListener('change', () => {
+      cb.closest('.tipo-violencia-item').classList.toggle('checked', cb.checked);
+    });
+  });
+
+  // Toggle número denuncia
+  document.querySelectorAll('input[name="hay_denuncia"]').forEach(r => {
+    r.addEventListener('change', () => {
+      document.getElementById('grupo-num-denuncia').style.display =
+        document.querySelector('input[name="hay_denuncia"]:checked')?.value === 'si' ? '' : 'none';
+    });
+  });
+
+  document.getElementById('btn-finalizar').addEventListener('click', async () => {
+    const tipos = [...document.querySelectorAll('#tipos-violencia input:checked')].map(i => i.value);
+    if (!tipos.length) { document.getElementById('err-tipos').style.display = 'block'; return; }
+
+    const btn = document.getElementById('btn-finalizar');
+    setLoading(btn, true);
+    try {
+      await api.patch(`/casos/${casoId}/violencia`, {
+        tipo_violencia: tipos,
+        lugar_hecho:    document.getElementById('lugar_hecho').value.trim() || null,
+        hay_denuncia:   document.querySelector('input[name="hay_denuncia"]:checked')?.value === 'si',
+        num_denuncia:   document.getElementById('num_denuncia').value.trim() || null,
+      });
+      await api.patch(`/casos/${casoId}/finalizar`, {});
+      window.location.href = 'caso-notificaciones-resultado.html';
+    } catch (err) {
+      toast.error(err.message ?? 'Error al finalizar el caso');
+      setLoading(btn, false);
+    }
+  });
+</script>
+</body>
+</html>

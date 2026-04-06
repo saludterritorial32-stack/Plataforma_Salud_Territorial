@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nuevo Caso — Conducta Suicida — Clinical Slate</title>
+  <link rel="stylesheet" href="../css/clinical-slate.css">
+  <script>window.API_BASE_URL = 'http://localhost:3000/api';</script>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar__brand"><div class="sidebar__logo"><span class="material-symbols-outlined icon-filled">local_hospital</span></div><div><div class="sidebar__title">Clinical Slate</div><div class="sidebar__subtitle">Secretaría de Salud</div></div></div>
+    <nav class="sidebar__nav"><div class="nav-section"><a href="dashboard.html" class="nav-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a><a href="consultar-casos.html" class="nav-item"><span class="material-symbols-outlined">folder_open</span>Casos</a><a href="caso-paso1-info-inicial.html" class="nav-item active"><span class="material-symbols-outlined">add_circle</span>Nuevo Caso</a></div></nav>
+    <div class="sidebar__footer"><div class="user-card"><div class="user-avatar"><span class="material-symbols-outlined">person</span></div><div class="user-info"><div class="user-info__name" data-user-nombre>—</div><div class="user-info__entity" data-user-entidad></div></div><button class="btn btn-ghost btn-sm" onclick="logout()"><span class="material-symbols-outlined" style="font-size:18px;">logout</span></button></div></div>
+  </aside>
+  <header class="topbar"><div class="topbar__title">Conducta Suicida — <span id="caso-codigo"></span></div></header>
+
+  <main class="main-content">
+    <div class="stepper">
+      <div class="step step--done"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator"><span class="material-symbols-outlined" style="font-size:16px;">check</span></div><div class="step__label">Info Inicial</div></div><div class="step__connector"></div></div>
+      <div class="step step--done"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator"><span class="material-symbols-outlined" style="font-size:16px;">check</span></div><div class="step__label">Persona</div></div><div class="step__connector"></div></div>
+      <div class="step step--done"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator"><span class="material-symbols-outlined" style="font-size:16px;">check</span></div><div class="step__label">Acudiente</div></div><div class="step__connector"></div></div>
+      <div class="step step--active"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator">4</div><div class="step__label">Conducta Suicida</div></div><div class="step__connector"></div></div>
+      <div class="step"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator">5</div><div class="step__label">Resultado</div></div></div>
+    </div>
+
+    <div class="card" style="max-width:720px;margin:0 auto;">
+      <div class="card__header">
+        <h2 class="card__title"><span class="material-symbols-outlined" style="color:var(--color-suicidio);">psychology</span>Paso 4C — Conducta Suicida</h2>
+        <span class="badge badge-suicidio">Ruta Conducta Suicida</span>
+      </div>
+      <div class="card__body">
+        <form id="form-4c" novalidate>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label required" for="tipo_conducta">Tipo de Conducta Suicida</label>
+              <select id="tipo_conducta" class="form-control" required>
+                <option value="">Seleccione...</option>
+                <option value="Ideación suicida">Ideación suicida</option>
+                <option value="Plan suicida">Plan suicida</option>
+                <option value="Gesto suicida">Gesto suicida</option>
+                <option value="Intento de suicidio">Intento de suicidio</option>
+                <option value="Suicidio consumado">Suicidio consumado</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="metodo_utilizado">Método Utilizado</label>
+              <input type="text" id="metodo_utilizado" class="form-control" placeholder="Método (si aplica)">
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">¿Antecedentes de Conducta Suicida?</label>
+              <div class="flex gap-3" style="margin-top:8px;">
+                <label class="flex gap-2" style="cursor:pointer;"><input type="radio" name="antecedentes" value="si"> Sí</label>
+                <label class="flex gap-2" style="cursor:pointer;"><input type="radio" name="antecedentes" value="no"> No</label>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">¿En Tratamiento Psiquiátrico?</label>
+              <div class="flex gap-3" style="margin-top:8px;">
+                <label class="flex gap-2" style="cursor:pointer;"><input type="radio" name="tratamiento_psiq" value="si"> Sí</label>
+                <label class="flex gap-2" style="cursor:pointer;"><input type="radio" name="tratamiento_psiq" value="no"> No</label>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="card__footer" style="display:flex;justify-content:space-between;">
+        <a href="caso-paso3-acudiente-agresor.html" class="btn btn-secondary"><span class="material-symbols-outlined">arrow_back</span> Anterior</a>
+        <button class="btn btn-primary" id="btn-finalizar">
+          <span class="material-symbols-outlined">send</span> Finalizar y Notificar
+        </button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  requireAuth(); populateUserUI();
+  const casoId = sessionStorage.getItem('cs_caso_id');
+  if (!casoId) window.location.href = 'caso-paso1-info-inicial.html';
+  document.getElementById('caso-codigo').textContent = sessionStorage.getItem('cs_caso_codigo') ?? '';
+
+  document.getElementById('btn-finalizar').addEventListener('click', async () => {
+    const tipo = document.getElementById('tipo_conducta').value;
+    if (!tipo) { toast.error('Seleccione el tipo de conducta suicida'); return; }
+
+    const btn = document.getElementById('btn-finalizar');
+    setLoading(btn, true);
+    try {
+      await api.patch(`/casos/${casoId}/suicidio`, {
+        tipo_conducta_suicida: tipo,
+        metodo_utilizado:      document.getElementById('metodo_utilizado').value.trim() || null,
+        antecedentes_suicidio: document.querySelector('input[name="antecedentes"]:checked')?.value === 'si',
+        en_tratamiento_psiq:   document.querySelector('input[name="tratamiento_psiq"]:checked')?.value === 'si',
+      });
+      await api.patch(`/casos/${casoId}/finalizar`, {});
+      window.location.href = 'caso-notificaciones-resultado.html';
+    } catch (err) {
+      toast.error(err.message ?? 'Error al finalizar el caso');
+      setLoading(btn, false);
+    }
+  });
+</script>
+</body>
+</html>

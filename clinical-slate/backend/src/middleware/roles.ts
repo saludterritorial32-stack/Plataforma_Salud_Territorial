@@ -1,51 +1,28 @@
+/**
+ * middleware/roles.ts
+ * Stub de compatibilidad — el nuevo schema no usa rol_entidad.
+ * Se mantiene para no romper imports futuros.
+ */
+
 import { Request, Response, NextFunction } from 'express';
 
-// ─── Roles del sistema (alineados a rol_entidad_enum en BD) ──
-export const ROL = {
-  SECRETARIA_SALUD:  'secretaria_salud',
-  POLICIA:           'policia',
-  IPS:               'ips',
-  EAPB:              'eapb',
-  MEDICINA_LEGAL:    'medicina_legal',
-  INSPECCION_POLICIA:'inspeccion_policia',
-  COMISARIA_FAMILIA: 'comisaria_familia',
-  FISCALIA:          'fiscalia',
-  SECRETARIA_MUJER:  'secretaria_mujer',
-} as const;
+export const ROL = {} as const;
+export type RolEntidad = string;
 
-export type RolEntidad = typeof ROL[keyof typeof ROL];
-
-/**
- * Middleware: verifica que el usuario tenga uno de los roles permitidos.
- * El rol se extrae del JWT (campo rol_entidad).
- */
-export function requireRol(...roles: RolEntidad[]) {
-  return (req: Request, res: Response, next: NextFunction): void => {
-    if (!req.user) {
-      res.status(401).json({ error: 'No autenticado' });
-      return;
-    }
-    if (!roles.includes(req.user.rol_entidad as RolEntidad)) {
-      res.status(403).json({
-        error: 'Acceso denegado. Su rol no tiene permisos para esta operación.',
-        roles_permitidos: roles,
-        rol_actual: req.user.rol_entidad,
-      });
-      return;
-    }
+/** No-op en el nuevo schema — todos los usuarios autenticados tienen acceso */
+export function requireRol(..._roles: RolEntidad[]) {
+  return (_req: Request, _res: Response, next: NextFunction): void => {
     next();
   };
 }
 
-/**
- * Middleware: verifica que sea secretaria_salud (superadmin).
- */
+/** Requiere que el usuario sea super_usuario (id_superusuario != null) */
 export function requireAdmin(
   req: Request,
   res: Response,
   next: NextFunction
 ): void {
-  if (!req.user || req.user.rol_entidad !== ROL.SECRETARIA_SALUD) {
+  if (!req.user || !req.user.id_superusuario) {
     res.status(403).json({ error: 'Acceso restringido al administrador del sistema' });
     return;
   }

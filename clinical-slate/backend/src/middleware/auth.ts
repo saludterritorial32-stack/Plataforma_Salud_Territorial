@@ -1,13 +1,14 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 
-// ─── JWT Payload — alineado al nuevo schema ───────────────────
+// ─── JWT Payload — nuevo schema (usuario + dependencia) ───────
 export interface JwtPayload {
-  id_usuario:  number;
-  nombre:      string;
-  rol_entidad: string;   // Valor de rol_entidad_enum (minúsculas)
-  id_entidad:  number;
-  sector:      string | null;
+  id_usuario:      number;
+  nombre:          string;
+  id_dependencia:  number | null;
+  dependencia:     string | null;
+  id_superusuario: number | null;
+  is_externo:      boolean;   // true = entidad externa (sin acceso admin)
 }
 
 declare global {

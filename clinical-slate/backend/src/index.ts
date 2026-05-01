@@ -3,35 +3,37 @@ import dotenv from 'dotenv';
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 import express from 'express';
-import cors from 'cors';
-import helmet from 'helmet';
-import morgan from 'morgan';
-import { testConnection } from './config/db';
+import cors    from 'cors';
+import helmet  from 'helmet';
+import morgan  from 'morgan';
+import { testConnection, runMigrations } from './config/db';
 
-// Importar rutas
+// ─── Rutas activas (nuevo schema) ─────────────────────────────
 import authRoutes           from './routes/auth';
 import casosRoutes          from './routes/casos';
 import notificacionesRoutes from './routes/notificaciones';
 import dashboardRoutes      from './routes/dashboard';
+import seguimientoRoutes    from './routes/seguimiento';
+import atencionRoutes       from './routes/atencion';
 
 const app  = express();
 const PORT = process.env.PORT ?? 3000;
 
-// ─── Middleware global ─────────────────────────────────────────────────────
+// ─── Middleware global ─────────────────────────────────────────
 app.use(helmet());
 
-// CORS: en desarrollo permite cualquier origen (Live Server en cualquier puerto)
-// En producción parsea la lista separada por comas del .env
+// CORS: en desarrollo acepta cualquier origen (Live Server)
 const corsOrigin = process.env.NODE_ENV === 'development'
-  ? true   // true = refleja el Origin del request (permite cualquier origen)
+  ? true
   : (process.env.CORS_ORIGIN ?? '*').split(',').map(o => o.trim());
 
 app.use(cors({
-  origin: corsOrigin,
-  methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
+  origin:         corsOrigin,
+  methods:        ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization'],
-  credentials: true,
+  credentials:    true,
 }));
+
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
@@ -39,40 +41,50 @@ if (process.env.NODE_ENV !== 'test') {
   app.use(morgan('combined'));
 }
 
-// ─── Rutas de la API ───────────────────────────────────────────────────────
-app.use('/api/auth',            authRoutes);
-app.use('/api/casos',           casosRoutes);       // incluye /seguimiento y /atencion anidados
-app.use('/api/notificaciones',  notificacionesRoutes);
-app.use('/api/dashboard',       dashboardRoutes);
-app.use('/api/reportes',        dashboardRoutes);  // /notificaciones-por-entidad, /casos-por-sector
+// ─── Rutas API ─────────────────────────────────────────────────
+app.use('/api/auth',           authRoutes);
+app.use('/api/casos',          casosRoutes);
+app.use('/api/notificaciones', notificacionesRoutes);
+app.use('/api/dashboard',      dashboardRoutes);
+app.use('/api/seguimiento',    seguimientoRoutes);
+app.use('/api/atencion',       atencionRoutes);
 
-// ─── Salud del servidor ────────────────────────────────────────────────────
+// Módulos pendientes (stub)
+const wip = (_req: express.Request, res: express.Response) =>
+  res.status(503).json({ error: 'Módulo en construcción', available: false });
+
+app.use('/api/reportes', wip);
+
+// ─── Health check ──────────────────────────────────────────────
 app.get('/health', (_req, res) => {
   res.json({
-    status: 'ok',
-    version: '1.0.0',
+    status:    'ok',
+    version:   '2.0.0',
     timestamp: new Date().toISOString(),
-    env: process.env.NODE_ENV ?? 'development',
+    env:       process.env.NODE_ENV ?? 'development',
+    schema:    'nuevo (supabase)',
   });
 });
 
-// ─── 404 ──────────────────────────────────────────────────────────────────
+// ─── 404 ───────────────────────────────────────────────────────
 app.use((_req, res) => {
   res.status(404).json({ error: 'Ruta no encontrada' });
 });
 
-// ─── Error handler global ─────────────────────────────────────────────────
+// ─── Error handler global ──────────────────────────────────────
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error('[Server] Error no manejado:', err);
   res.status(500).json({ error: 'Error interno del servidor' });
 });
 
-// ─── Arranque ─────────────────────────────────────────────────────────────
+// ─── Arranque ──────────────────────────────────────────────────
 async function bootstrap(): Promise<void> {
   await testConnection();
+  await runMigrations();        // ← crea tablas nuevas si no existen
   app.listen(PORT, () => {
-    console.log(`[Server] Clinical Slate API corriendo en puerto ${PORT}`);
+    console.log(`[Server] Clinical Slate API v2 corriendo en puerto ${PORT}`);
     console.log(`[Server] Ambiente: ${process.env.NODE_ENV ?? 'development'}`);
+    console.log(`[Server] BD: Supabase`);
   });
 }
 

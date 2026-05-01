@@ -4,62 +4,118 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Consultar Casos — Clinical Slate</title>
+  <meta name="description" content="Listado y gestión de casos registrados en Clinical Slate">
   <link rel="stylesheet" href="../css/clinical-slate.css">
   <script>window.API_BASE_URL = 'http://localhost:3000/api';</script>
+  <style>
+    /* Modal overlay */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.75); z-index: 1000;
+      place-items: center;
+    }
+    .modal-overlay.open { display: grid; }
+
+    /* Detalle caso expandible */
+    .caso-detalle-row td { background: var(--color-surface-2); padding: 0 !important; }
+    .caso-detalle-inner {
+      padding: 20px 24px; display: grid;
+      grid-template-columns: repeat(3,1fr); gap: 12px 24px;
+      border-top: 2px solid var(--color-primary-400);
+    }
+    .detalle-field { display: flex; flex-direction: column; gap: 2px; }
+    .detalle-field .lbl { font-size: 0.7rem; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .04em; }
+    .detalle-field .val { font-size: 0.875rem; color: var(--color-text-primary); }
+
+    .actions-cell { display: flex; gap: 4px; align-items: center; }
+    tr.expandida .toggle-row span { transform: rotate(180deg); }
+    .toggle-row span { display: inline-block; transition: transform 0.2s; }
+  </style>
 </head>
 <body>
 <div class="app-layout">
+
+  <!-- SIDEBAR -->
   <aside class="sidebar">
-    <div class="sidebar__brand"><div class="sidebar__logo"><span class="material-symbols-outlined icon-filled">local_hospital</span></div><div><div class="sidebar__title">Clinical Slate</div><div class="sidebar__subtitle">Secretaría de Salud</div></div></div>
+    <div class="sidebar__brand">
+      <div class="sidebar__logo"><span class="material-symbols-outlined icon-filled">local_hospital</span></div>
+      <div>
+        <div class="sidebar__title">Secretaría de Salud</div>
+        <div class="sidebar__subtitle">Clinical Slate</div>
+      </div>
+    </div>
     <nav class="sidebar__nav">
       <div class="nav-section">
-        <a href="dashboard.html" class="nav-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
-        <a href="consultar-casos.html" class="nav-item active"><span class="material-symbols-outlined">folder_open</span>Casos</a>
-        <a href="notificaciones.html" class="nav-item"><span class="material-symbols-outlined">notifications</span>Notificaciones</a>
-        <a href="caso-paso1-info-inicial.html" class="nav-item" data-require-entidad="SECRETARIA_SALUD,IPS,POLICIA_NACIONAL"><span class="material-symbols-outlined">add_circle</span>Nuevo Caso</a>
-        <a href="seguimiento.html" class="nav-item"><span class="material-symbols-outlined">timeline</span>Seguimiento</a>
-        <a href="atencion-salud.html" class="nav-item"><span class="material-symbols-outlined">medical_services</span>Atención</a>
-        <a href="reportes.html" class="nav-item"><span class="material-symbols-outlined">bar_chart</span>Reportes</a>
+        <a href="dashboard.html"           class="nav-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
+        <a href="consultar-casos.html"     class="nav-item active"><span class="material-symbols-outlined">folder_open</span>Casos</a>
+        <a href="notificaciones.html"      class="nav-item"><span class="material-symbols-outlined">notifications</span>Notificaciones</a>
+        <a href="caso-paso1-info-inicial.html" class="nav-item"><span class="material-symbols-outlined">add_circle</span>Nuevo Caso</a>
       </div>
     </nav>
-    <div class="sidebar__footer"><div class="user-card"><div class="user-avatar"><span class="material-symbols-outlined">person</span></div><div class="user-info"><div class="user-info__name" data-user-nombre>—</div><div class="user-info__entity" data-user-entidad></div></div><button class="btn btn-ghost btn-sm" onclick="logout()"><span class="material-symbols-outlined" style="font-size:18px;">logout</span></button></div></div>
+    <div class="sidebar__footer">
+      <div class="user-card">
+        <div class="user-avatar"><span class="material-symbols-outlined">person</span></div>
+        <div class="user-info">
+          <div class="user-info__name" data-user-nombre>—</div>
+          <div class="user-info__entity" data-user-entidad></div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="logout()" title="Cerrar sesión" style="padding:4px;">
+          <span class="material-symbols-outlined" style="font-size:18px;">logout</span>
+        </button>
+      </div>
+    </div>
   </aside>
 
+  <!-- TOPBAR -->
   <header class="topbar">
     <div class="topbar__title">Consultar Casos</div>
     <div class="topbar__actions">
-      <a href="caso-paso1-info-inicial.html" class="btn btn-primary btn-sm" id="btn-nuevo-caso" style="display:none;">
+      <a href="caso-paso1-info-inicial.html" class="btn btn-primary btn-sm">
         <span class="material-symbols-outlined">add</span> Nuevo Caso
       </a>
     </div>
   </header>
 
+  <!-- CONTENIDO -->
   <main class="main-content">
+
     <!-- Filtros -->
     <div class="card" style="margin-bottom:16px;">
       <div class="card__body" style="padding:14px 20px;">
         <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;">
-          <div class="form-group" style="margin:0; flex:1; min-width:140px;">
+
+          <div class="form-group" style="margin:0; flex:1; min-width:160px;">
             <label class="form-label">Ruta de Atención</label>
             <select id="filter-ruta" class="form-control">
               <option value="">Todas</option>
-              <option value="VIOLENCIA">Violencia</option>
-              <option value="SUSTANCIAS_PSICOACTIVAS">Sustancias</option>
-              <option value="CONDUCTA_SUICIDA">Conducta Suicida</option>
+              <option value="Violencia">Violencia</option>
+              <option value="Sustancias">Sustancias Psicoactivas</option>
+              <option value="Suicidio">Conducta Suicida</option>
+              <option value="Discapacidad">Discapacidades</option>
             </select>
           </div>
-          <div class="form-group" style="margin:0; flex:1; min-width:140px;">
+
+          <div class="form-group" style="margin:0; flex:1; min-width:130px;">
             <label class="form-label">Estado</label>
             <select id="filter-estado" class="form-control">
               <option value="">Todos</option>
-              <option value="ABIERTO">Abierto</option>
-              <option value="EN_PROCESO">En Proceso</option>
-              <option value="CERRADO">Cerrado</option>
-              <option value="BORRADOR">Borrador</option>
+              <option value="pendiente">Pendiente</option>
+              <option value="en_proceso">En Proceso</option>
+              <option value="cerrado">Cerrado</option>
             </select>
           </div>
-          <button class="btn btn-primary btn-sm" id="btn-buscar">
+
+          <div class="form-group" style="margin:0; flex:2; min-width:180px;">
+            <label class="form-label">Buscar</label>
+            <input type="text" id="filter-busqueda" class="form-control"
+                   placeholder="Código, nombre, persona...">
+          </div>
+
+          <button class="btn btn-primary btn-sm" id="btn-buscar" style="align-self:flex-end;">
             <span class="material-symbols-outlined">search</span> Buscar
+          </button>
+          <button class="btn btn-ghost btn-sm" id="btn-limpiar" style="align-self:flex-end;">
+            <span class="material-symbols-outlined">filter_alt_off</span>
           </button>
         </div>
       </div>
@@ -68,104 +124,415 @@
     <!-- Tabla de casos -->
     <div class="card">
       <div class="card__header">
-        <h2 class="card__title"><span class="material-symbols-outlined">folder_open</span>Listado de Casos</h2>
-        <span class="text-xs text-muted" id="total-label">—</span>
+        <h1 class="card__title">
+          <span class="material-symbols-outlined">folder_open</span>
+          Listado de Casos
+        </h1>
+        <span class="text-xs text-muted" id="total-label"></span>
       </div>
+
       <div class="table-wrapper">
-        <table class="table">
+        <table class="table" id="tabla-casos-wrapper">
           <thead>
             <tr>
+              <th style="width:32px;"></th>
               <th>Código</th>
               <th>Ruta</th>
-              <th>Estado</th>
-              <th>Sector</th>
+              <th>Persona Afectada</th>
+              <th>Municipio</th>
+              <th>Entidad / Registrado por</th>
               <th>Fecha</th>
-              <th>Creado por</th>
-              <th>Acciones</th>
+              <th>Estado</th>
+              <th id="th-acciones">Acciones</th>
             </tr>
           </thead>
           <tbody id="tabla-casos">
-            <tr><td colspan="7" class="text-center text-muted" style="padding:32px;">Cargando casos...</td></tr>
+            <tr><td colspan="8" style="text-align:center; padding:32px; color:var(--color-text-muted);">Cargando casos...</td></tr>
           </tbody>
         </table>
       </div>
-      <div class="card__footer" id="paginacion" style="display:flex; justify-content:center; gap:8px;"></div>
+
+      <div class="card__footer" id="paginacion"
+           style="display:flex; justify-content:center; gap:8px;"></div>
     </div>
   </main>
+</div>
+
+<!-- ═════ MODAL: Editar / Cerrar caso ════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-gestionar" role="dialog" aria-modal="true">
+  <div class="card" style="width:100%; max-width:560px; margin:24px;">
+    <div class="card__header">
+      <h2 class="card__title" id="modal-titulo">
+        <span class="material-symbols-outlined">edit</span>
+        Gestionar Caso
+      </h2>
+      <button class="btn btn-ghost btn-sm" id="btn-cerrar-modal">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div class="card__body">
+      <input type="hidden" id="modal-caso-id">
+
+      <div class="form-group">
+        <label class="form-label required" for="modal-estado">Estado del Caso</label>
+        <select id="modal-estado" class="form-control">
+          <option value="pendiente">Pendiente</option>
+          <option value="en_proceso">En Proceso</option>
+          <option value="cerrado">Cerrado</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="modal-observaciones">Observaciones de Cierre / Seguimiento</label>
+        <textarea id="modal-observaciones" class="form-control" rows="3"
+                  placeholder="Indique el motivo del cambio de estado, acciones tomadas..."></textarea>
+      </div>
+
+      <!-- Sección de descarga PDF -->
+      <div style="border-top:1px solid var(--color-border); padding-top:16px; margin-top:8px;
+                  display:flex; align-items:center; justify-content:space-between;">
+        <span class="text-sm text-muted">Documento consolidado del caso</span>
+        <button class="btn btn-ghost btn-sm" id="btn-pdf-modal">
+          <span class="material-symbols-outlined">picture_as_pdf</span> Descargar PDF
+        </button>
+      </div>
+    </div>
+    <div class="card__footer" style="display:flex; justify-content:flex-end; gap:8px;">
+      <button class="btn btn-secondary" id="btn-cancelar-modal">Cancelar</button>
+      <button class="btn btn-primary" id="btn-guardar-modal">
+        <span class="material-symbols-outlined">save</span> Guardar Cambios
+      </button>
+    </div>
+  </div>
 </div>
 
 <script src="../js/api.js"></script>
 <script src="../js/auth.js"></script>
 <script src="../js/utils.js"></script>
 <script>
-  const user = requireAuth();
+  requireAuth();
   populateUserUI();
 
-  // Mostrar botón nuevo caso según permiso
-  if (canCreateCasos(user)) {
-    document.getElementById('btn-nuevo-caso').style.display = '';
+  const esExterno  = isExterno();
+  let currentPage  = 1;
+  let expandedId   = null;   // ID de la fila actualmente expandida
+
+  // Banner informativo para entidades externas
+  if (esExterno) {
+    const user = getUser();
+    const banner = document.createElement('div');
+    banner.style.cssText = 'background:rgba(13,148,136,.1);border:1px solid rgba(13,148,136,.3);border-radius:8px;padding:10px 16px;margin-bottom:16px;font-size:.875rem;color:var(--color-text-secondary);display:flex;align-items:center;gap:8px;';
+    banner.innerHTML = `<span class="material-symbols-outlined" style="color:var(--color-discapacidad);">info</span>
+      Mostrando únicamente los casos notificados a <strong style="color:var(--color-discapacidad);">${user?.dependencia ?? 'tu entidad'}</strong> o registrados por ustedes.`;
+    document.querySelector('.main-content')?.prepend(banner);
+    // Ocultar columna Acciones para externos (solo lectura)
+    document.getElementById('th-acciones').style.display = 'none';
   }
 
-  let currentPage = 1;
+  // ─── Helpers de badge ──────────────────────────────────────────────
+  function badgeTipo(nombre) {
+    const n = (nombre ?? '').toLowerCase();
+    if (n.includes('violencia'))   return `<span class="badge badge-violencia">Violencia</span>`;
+    if (n.includes('sustancias'))  return `<span class="badge badge-sustancias">Sustancias</span>`;
+    if (n.includes('suicida') || n.includes('suicidio')) return `<span class="badge badge-suicidio">Cond. Suicida</span>`;
+    if (n.includes('discapacidad')) return `<span class="badge" style="background:rgba(13,148,136,.2);color:var(--color-discapacidad);border:1px solid rgba(13,148,136,.35);">Discapacidad</span>`;
+    return `<span class="badge">${escapeHtml(nombre ?? '—')}</span>`;
+  }
 
+  function badgeCasoEstado(estado) {
+    const map = {
+      pendiente:  `<span class="badge badge-estado-pendiente">Pendiente</span>`,
+      en_proceso: `<span class="badge badge-abierto">En Proceso</span>`,
+      cerrado:    `<span class="badge badge-cerrado">Cerrado</span>`,
+    };
+    return map[estado] ?? `<span class="badge">${escapeHtml(estado ?? '—')}</span>`;
+  }
+
+  // ─── Cargar casos ───────────────────────────────────────────────────
   async function loadCasos(page = 1) {
     currentPage = page;
+    expandedId  = null;
     const tbody = document.getElementById('tabla-casos');
-    tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted" style="padding:32px;">Cargando...</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--color-text-muted);">Cargando...</td></tr>`;
 
     try {
-      const params = {
-        page,
-        limit: 20,
-        ruta:   document.getElementById('filter-ruta').value || undefined,
-        estado: document.getElementById('filter-estado').value || undefined,
-      };
-      Object.keys(params).forEach(k => params[k] === undefined && delete params[k]);
+      const busqueda = document.getElementById('filter-busqueda').value.trim();
+      const ruta     = document.getElementById('filter-ruta').value;
+      const estado   = document.getElementById('filter-estado').value;
 
-      const data = await api.get('/casos', params);
+      const params = { page, limit: 20 };
+      if (busqueda) params.busqueda = busqueda;
+      if (estado)   params.estado   = estado;
+
+      const data  = await api.get('/casos', params);
       const casos = data.data ?? [];
+      const meta  = data.meta ?? {};
 
+      const total = meta.total ?? 0;
       document.getElementById('total-label').textContent =
-        casos.length ? `Página ${page} — ${casos.length} registros` : '';
+        total > 0 ? `${total} caso${total !== 1 ? 's' : ''} encontrado${total !== 1 ? 's' : ''}` : '';
 
       if (!casos.length) {
-        tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><span class="material-symbols-outlined">folder_off</span><div class="empty-state__title">Sin casos</div><div class="empty-state__desc">No se encontraron casos con los filtros aplicados.</div></div></td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state" style="padding:48px;">
+          <span class="material-symbols-outlined">folder_off</span>
+          <div class="empty-state__title">Sin casos</div>
+          <div class="empty-state__desc">No se encontraron casos con los filtros seleccionados.</div>
+        </div></td></tr>`;
         return;
       }
 
-      tbody.innerHTML = casos.map(c => `
-        <tr>
-          <td><span class="font-semibold" style="font-family:var(--font-mono); font-size:0.8rem;">${escapeHtml(c.codigo_caso)}</span></td>
-          <td>${badgeRuta(c.ruta_atencion)}</td>
-          <td>${badgeEstado(c.estado)}</td>
-          <td><span class="text-sm">${c.sector_geografico}</span></td>
-          <td><span class="text-sm text-muted">${formatDate(c.fecha_creacion)}</span></td>
-          <td><span class="text-sm">${escapeHtml(c.creado_por ?? '—')}</span></td>
+      // Filtro de ruta en cliente (el backend no tiene campo ruta, está en nombre)
+      let listaFiltrada = casos;
+      if (ruta) {
+        listaFiltrada = casos.filter(c => {
+          const n = (c.nombre ?? '').toLowerCase();
+          if (ruta === 'Violencia')     return n.includes('violencia');
+          if (ruta === 'Sustancias')    return n.includes('sustancias');
+          if (ruta === 'Suicidio')      return n.includes('suicida') || n.includes('suicidio');
+          if (ruta === 'Discapacidad')  return n.includes('discapacidad');
+          return true;
+        });
+      }
+
+      if (!listaFiltrada.length) {
+        tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state" style="padding:40px;">
+          <span class="material-symbols-outlined">filter_list_off</span>
+          <div class="empty-state__title">Sin resultados para esa ruta</div>
+        </div></td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = listaFiltrada.map(c => {
+        const entidadHtml = `
+          <div style="font-weight:600; font-size:0.8rem;">${escapeHtml(c.dependencia_nombre ?? '—')}</div>
+          <div style="color:var(--color-text-muted); font-size:0.75rem;">${escapeHtml(c.usuario_nombre ?? '')}</div>`;
+        return `
+        <tr id="row-${c.id}" class="caso-row" style="cursor:pointer;">
+          <td style="width:32px; padding:8px;">
+            <button class="btn btn-ghost btn-sm toggle-row" data-id="${c.id}" title="Ver detalle"
+                    style="padding:2px; min-width:auto;">
+              <span class="material-symbols-outlined" style="font-size:18px;transition:transform .2s;">
+                expand_more
+              </span>
+            </button>
+          </td>
           <td>
-            <div class="actions">
-              <a href="seguimiento.html?caso=${c.id}" class="btn btn-ghost btn-sm" title="Ver seguimiento">
-                <span class="material-symbols-outlined">timeline</span>
-              </a>
-              <a href="atencion-salud.html?caso=${c.id}" class="btn btn-ghost btn-sm" title="Atención en salud">
-                <span class="material-symbols-outlined">medical_services</span>
-              </a>
+            <span style="font-family:var(--font-mono); font-size:0.8rem; font-weight:600;">
+              ${escapeHtml(c.codigo ?? '—')}
+            </span>
+          </td>
+          <td>${badgeTipo(c.nombre)}</td>
+          <td style="font-size:0.875rem;">${escapeHtml(c.persona_nombre ?? '—')}</td>
+          <td style="font-size:0.8125rem;">${escapeHtml(c.ciudad ?? '—')}</td>
+          <td style="font-size:0.8125rem;">${entidadHtml}</td>
+          <td style="font-size:0.8125rem; color:var(--color-text-muted);">
+            ${c.fecha ? new Date(c.fecha).toLocaleDateString('es-CO') : '—'}
+          </td>
+          <td>${badgeCasoEstado(c.estado)}</td>
+          <td style="${esExterno ? 'display:none;' : ''}">
+            <div class="actions-cell">
+              ${esExterno ? '' : `<button class="btn btn-ghost btn-sm btn-gestionar"
+                      data-id="${c.id}"
+                      data-codigo="${escapeHtml(c.codigo ?? '')}"
+                      data-estado="${escapeHtml(c.estado ?? '')}"
+                      title="Editar / Cerrar caso">
+                <span class="material-symbols-outlined">edit</span>
+              </button>`}
+              <button class="btn btn-ghost btn-sm btn-pdf"
+                      data-id="${c.id}"
+                      data-codigo="${escapeHtml(c.codigo ?? '')}"
+                      title="Descargar PDF">
+                <span class="material-symbols-outlined">picture_as_pdf</span>
+              </button>
             </div>
           </td>
         </tr>
-      `).join('');
+        <tr class="caso-detalle-row" id="detalle-${c.id}" style="display:none;">
+          <td colspan="9">
+            <div class="caso-detalle-inner">
+              <div class="detalle-field">
+                <span class="lbl">Nombre / Descripción</span>
+                <span class="val">${escapeHtml(c.nombre ?? '—')}</span>
+              </div>
+              <div class="detalle-field">
+                <span class="lbl">Entidad Registrante</span>
+                <span class="val">${escapeHtml(c.dependencia_nombre ?? '—')}</span>
+              </div>
+              <div class="detalle-field">
+                <span class="lbl">Registrado por</span>
+                <span class="val">${escapeHtml(c.usuario_nombre ?? '—')}</span>
+              </div>
+              <div class="detalle-field">
+                <span class="lbl">Departamento</span>
+                <span class="val">${escapeHtml(c.departamento ?? '—')}</span>
+              </div>
+              <div class="detalle-field">
+                <span class="lbl">Dirección</span>
+                <span class="val">${escapeHtml(c.direccion ?? '—')}</span>
+              </div>
+              <div class="detalle-field">
+                <span class="lbl">Fecha Registro</span>
+                <span class="val">${c.created_at ? new Date(c.created_at).toLocaleString('es-CO') : '—'}</span>
+              </div>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
 
+      // Eventos de expansión
+      tbody.querySelectorAll('.toggle-row').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const id      = btn.dataset.id;
+          const detRow  = document.getElementById(`detalle-${id}`);
+          const mainRow = document.getElementById(`row-${id}`);
+          const icon    = btn.querySelector('span');
+
+          const isOpen = detRow.style.display !== 'none';
+          // Cerrar todos
+          tbody.querySelectorAll('.caso-detalle-row').forEach(r => r.style.display = 'none');
+          tbody.querySelectorAll('.toggle-row span').forEach(s => s.style.transform = '');
+
+          if (!isOpen) {
+            detRow.style.display = '';
+            icon.style.transform = 'rotate(180deg)';
+            expandedId = id;
+          } else {
+            expandedId = null;
+          }
+        });
+      });
+
+      // Eventos de gestionar (editar/cerrar)
+      tbody.querySelectorAll('.btn-gestionar').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          abrirModal(btn.dataset.id, btn.dataset.codigo, btn.dataset.estado);
+        });
+      });
+
+      // Eventos de PDF por fila
+      tbody.querySelectorAll('.btn-pdf').forEach(btn => {
+        btn.addEventListener('click', async e => {
+          e.stopPropagation();
+          const id     = btn.dataset.id;
+          const codigo = btn.dataset.codigo;
+          const origHtml = btn.innerHTML;
+          btn.disabled = true;
+          btn.innerHTML = '<span class="material-symbols-outlined" style="animation:spin 1s linear infinite;font-size:18px;">progress_activity</span>';
+          try {
+            await api.downloadBlob(`/casos/${id}/pdf`, `${codigo}-consolidado.pdf`);
+            toast.success('PDF descargado');
+          } catch(err) {
+            toast.error('Error al generar PDF');
+          } finally {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+          }
+        });
+      });
+
+      // Paginación
       renderPagination(
         document.getElementById('paginacion'),
         page,
-        casos.length === 20,
+        currentPage < (meta.pages ?? 1),
         loadCasos
       );
+
     } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">Error al cargar casos: ${escapeHtml(err.message)}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--color-error);">
+        Error al cargar casos: ${escapeHtml(err.message)}
+      </td></tr>`;
     }
   }
 
+  // ─── Modal gestionar ───────────────────────────────────────────────
+  let modalCasoId = null;
+
+  function abrirModal(id, codigo, estadoActual) {
+    modalCasoId = id;
+    document.getElementById('modal-caso-id').value    = id;
+    document.getElementById('modal-titulo').innerHTML =
+      `<span class="material-symbols-outlined">edit</span> Gestionar Caso &nbsp;
+       <span style="font-family:var(--font-mono); font-size:0.85rem; opacity:.7;">${escapeHtml(codigo)}</span>`;
+    document.getElementById('modal-estado').value     = estadoActual ?? 'en_proceso';
+    document.getElementById('modal-observaciones').value = '';
+    document.getElementById('modal-gestionar').classList.add('open');
+  }
+
+  function cerrarModal() {
+    document.getElementById('modal-gestionar').classList.remove('open');
+    modalCasoId = null;
+  }
+
+  document.getElementById('btn-cerrar-modal').addEventListener('click', cerrarModal);
+  document.getElementById('btn-cancelar-modal').addEventListener('click', cerrarModal);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarModal(); });
+
+  // Guardar cambios de estado
+  document.getElementById('btn-guardar-modal').addEventListener('click', async () => {
+    if (!modalCasoId) return;
+
+    const nuevoEstado = document.getElementById('modal-estado').value;
+    const obs         = document.getElementById('modal-observaciones').value.trim();
+
+    if (nuevoEstado === 'cerrado' && !obs) {
+      toast.warning('Escriba una observación de cierre antes de cerrar el caso');
+      return;
+    }
+
+    const btn = document.getElementById('btn-guardar-modal');
+    setLoading(btn, true);
+
+    try {
+      // Construir observaciones: agregar nota al campo existente
+      const payload = { estado: nuevoEstado };
+      if (obs) payload.observaciones_cierre = obs;
+
+      await api.patch(`/casos/${modalCasoId}`, payload);
+      toast.success(nuevoEstado === 'cerrado' ? 'Caso cerrado correctamente' : 'Estado actualizado');
+      cerrarModal();
+      loadCasos(currentPage);
+    } catch (err) {
+      toast.error(err.message ?? 'Error al actualizar el caso');
+    } finally {
+      setLoading(btn, false, '<span class="material-symbols-outlined">save</span> Guardar Cambios');
+    }
+  });
+
+  // PDF desde modal
+  document.getElementById('btn-pdf-modal').addEventListener('click', async () => {
+    if (!modalCasoId) return;
+    const btn      = document.getElementById('btn-pdf-modal');
+    const origHtml = btn.innerHTML;
+    btn.disabled   = true;
+    btn.innerHTML  = '<span class="material-symbols-outlined" style="animation:spin 1s linear infinite;">progress_activity</span> Generando...';
+    try {
+      const codigo = document.getElementById('modal-titulo').querySelector('span:last-child')?.textContent?.trim() ?? 'caso';
+      await api.downloadBlob(`/casos/${modalCasoId}/pdf`, `${codigo}-consolidado.pdf`);
+      toast.success('PDF descargado');
+    } catch(err) {
+      toast.error('Error al generar PDF');
+    } finally {
+      btn.disabled  = false;
+      btn.innerHTML = origHtml;
+    }
+  });
+
+  // ─── Filtros ────────────────────────────────────────────────────────
   document.getElementById('btn-buscar').addEventListener('click', () => loadCasos(1));
+  document.getElementById('btn-limpiar').addEventListener('click', () => {
+    document.getElementById('filter-ruta').value     = '';
+    document.getElementById('filter-estado').value   = '';
+    document.getElementById('filter-busqueda').value = '';
+    loadCasos(1);
+  });
+  document.getElementById('filter-busqueda').addEventListener('keydown', e => {
+    if (e.key === 'Enter') loadCasos(1);
+  });
+
+  // Init
   loadCasos();
 </script>
 </body>

@@ -3,115 +3,236 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Reportes — Clinical Slate</title>
+  <title>Reportes y Estadísticas — Clinical Slate</title>
+  <meta name="description" content="Reportes y estadísticas de casos — Clinical Slate">
   <link rel="stylesheet" href="../css/clinical-slate.css">
   <script>window.API_BASE_URL = 'http://localhost:3000/api';</script>
+  <style>
+    /* ── KPI cards ── */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .kpi-mini {
+      background: var(--color-surface-1);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+      display: flex; align-items: center; gap: 12px;
+      border-left: 3px solid;
+    }
+    .kpi-mini .val { font-size: 1.5rem; font-weight: 700; line-height:1; }
+    .kpi-mini .lbl { font-size: .73rem; color: var(--color-text-muted); margin-top: 2px; }
+
+    /* ── Gráficas de barras ── */
+    .chart-bar-row {
+      display: flex; align-items: flex-end;
+      gap: 6px; height: 110px; padding-bottom: 4px;
+    }
+    .chart-bar-col {
+      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .chart-bar-col .bar {
+      width: 100%; min-height: 4px;
+      border-radius: 4px 4px 0 0;
+      transition: height .5s ease;
+    }
+    .chart-bar-col .bar-label { font-size: .65rem; color: var(--color-text-muted); text-align: center; }
+    .chart-bar-col .bar-val   { font-size: .72rem; font-weight: 600; }
+
+    /* Distribución horizontal */
+    .dist-row { display: flex; flex-direction: column; gap: 12px; }
+    .dist-item { display: flex; flex-direction: column; gap: 4px; }
+    .dist-item .track {
+      height: 10px; background: var(--color-surface-2);
+      border-radius: 6px; overflow: hidden;
+    }
+    .dist-item .fill {
+      height: 100%; border-radius: 6px;
+      transition: width .6s ease;
+    }
+
+    @media (max-width: 900px){
+      .kpi-row { grid-template-columns: repeat(3,1fr); }
+    }
+  </style>
 </head>
 <body>
 <div class="app-layout">
+
+  <!-- SIDEBAR -->
   <aside class="sidebar">
-    <div class="sidebar__brand"><div class="sidebar__logo"><span class="material-symbols-outlined icon-filled">local_hospital</span></div><div><div class="sidebar__title">Clinical Slate</div><div class="sidebar__subtitle">Secretaría de Salud</div></div></div>
-    <nav class="sidebar__nav"><div class="nav-section"><a href="dashboard.html" class="nav-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a><a href="consultar-casos.html" class="nav-item"><span class="material-symbols-outlined">folder_open</span>Casos</a><a href="notificaciones.html" class="nav-item"><span class="material-symbols-outlined">notifications</span>Notificaciones</a><a href="reportes.html" class="nav-item active"><span class="material-symbols-outlined">bar_chart</span>Reportes</a></div></nav>
-    <div class="sidebar__footer"><div class="user-card"><div class="user-avatar"><span class="material-symbols-outlined">person</span></div><div class="user-info"><div class="user-info__name" data-user-nombre>—</div><div class="user-info__entity" data-user-entidad></div></div><button class="btn btn-ghost btn-sm" onclick="logout()"><span class="material-symbols-outlined" style="font-size:18px;">logout</span></button></div></div>
+    <div class="sidebar__brand">
+      <div class="sidebar__logo"><span class="material-symbols-outlined icon-filled">local_hospital</span></div>
+      <div><div class="sidebar__title">Secretaría de Salud</div><div class="sidebar__subtitle">Clinical Slate</div></div>
+    </div>
+    <nav class="sidebar__nav">
+      <div class="nav-section">
+        <a href="dashboard.html"           class="nav-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
+        <a href="consultar-casos.html"     class="nav-item"><span class="material-symbols-outlined">folder_open</span>Casos</a>
+        <a href="notificaciones.html"      class="nav-item"><span class="material-symbols-outlined">notifications</span>Notificaciones</a>
+        <a href="seguimiento.html"         class="nav-item"><span class="material-symbols-outlined">timeline</span>Seguimiento</a>
+        <a href="atencion-salud.html"      class="nav-item"><span class="material-symbols-outlined">medical_services</span>Atención</a>
+        <a href="reportes.html"            class="nav-item active"><span class="material-symbols-outlined">bar_chart</span>Reportes</a>
+      </div>
+    </nav>
+    <div class="sidebar__footer">
+      <div class="user-card">
+        <div class="user-avatar"><span class="material-symbols-outlined">person</span></div>
+        <div class="user-info">
+          <div class="user-info__name" data-user-nombre>—</div>
+          <div class="user-info__entity" data-user-entidad></div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="logout()" style="padding:4px;">
+          <span class="material-symbols-outlined" style="font-size:18px;">logout</span>
+        </button>
+      </div>
+    </div>
   </aside>
+
+  <!-- TOPBAR -->
   <header class="topbar">
     <div class="topbar__title">Reportes y Estadísticas</div>
     <div class="topbar__actions">
-      <button class="btn btn-secondary btn-sm" id="btn-exportar-csv">
+      <button class="btn btn-ghost btn-sm" id="btn-exportar-csv" disabled>
         <span class="material-symbols-outlined">download</span> Exportar CSV
+      </button>
+      <button class="btn btn-ghost btn-sm" id="btn-refresh" title="Actualizar">
+        <span class="material-symbols-outlined">refresh</span>
       </button>
     </div>
   </header>
 
+  <!-- CONTENIDO -->
   <main class="main-content">
+
     <!-- Filtros -->
     <div class="card" style="margin-bottom:20px;">
-      <div class="card__header"><h3 class="card__title"><span class="material-symbols-outlined">filter_list</span>Filtros</h3></div>
-      <div class="card__body">
-        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
-          <div class="form-group" style="margin:0;flex:1;min-width:130px;">
+      <div class="card__header">
+        <h3 class="card__title"><span class="material-symbols-outlined">filter_list</span>Filtros del Reporte</h3>
+      </div>
+      <div class="card__body" style="padding:14px 20px;">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+          <div class="form-group" style="margin:0; flex:1; min-width:130px;">
             <label class="form-label">Desde</label>
             <input type="date" id="f-desde" class="form-control">
           </div>
-          <div class="form-group" style="margin:0;flex:1;min-width:130px;">
+          <div class="form-group" style="margin:0; flex:1; min-width:130px;">
             <label class="form-label">Hasta</label>
             <input type="date" id="f-hasta" class="form-control">
           </div>
-          <div class="form-group" style="margin:0;flex:1;min-width:130px;">
+          <div class="form-group" style="margin:0; flex:1; min-width:140px;">
             <label class="form-label">Ruta</label>
             <select id="f-ruta" class="form-control">
               <option value="">Todas</option>
-              <option value="VIOLENCIA">Violencia</option>
-              <option value="SUSTANCIAS_PSICOACTIVAS">Sustancias</option>
-              <option value="CONDUCTA_SUICIDA">Conducta Suicida</option>
+              <option value="violencia">Violencia</option>
+              <option value="sustancias">Sustancias</option>
+              <option value="suicidio">Conducta Suicida</option>
+              <option value="discapacidad">Discapacidades</option>
             </select>
           </div>
-          <div class="form-group" style="margin:0;flex:1;min-width:130px;">
-            <label class="form-label">Sector</label>
-            <select id="f-sector" class="form-control">
+          <div class="form-group" style="margin:0; flex:1; min-width:130px;">
+            <label class="form-label">Estado</label>
+            <select id="f-estado" class="form-control">
               <option value="">Todos</option>
-              <option value="NORTE">Norte</option>
-              <option value="SUR">Sur</option>
-              <option value="ORIENTE">Oriente</option>
-              <option value="OCCIDENTE">Occidente</option>
-              <option value="CENTRO">Centro</option>
-              <option value="RURAL">Rural</option>
+              <option value="pendiente">Pendiente</option>
+              <option value="en_proceso">En Proceso</option>
+              <option value="cerrado">Cerrado</option>
             </select>
           </div>
           <button class="btn btn-primary" id="btn-generar">
             <span class="material-symbols-outlined">search</span> Generar Reporte
           </button>
+          <button class="btn btn-ghost btn-sm" id="btn-limpiar">
+            <span class="material-symbols-outlined">filter_alt_off</span>
+          </button>
         </div>
       </div>
     </div>
 
-    <!-- Resumen visual -->
-    <div class="kpi-grid" id="kpi-reporte" style="margin-bottom:20px;display:none;">
-      <div class="kpi-card" style="--kpi-accent:var(--color-primary-500);">
-        <div class="kpi-card__icon"><span class="material-symbols-outlined">folder</span></div>
-        <div class="kpi-card__label">Total en Período</div>
-        <div class="kpi-card__value" id="kpi-r-total">0</div>
+    <!-- KPIs de resumen (ocultos hasta generar) -->
+    <div class="kpi-row" id="kpi-row" style="display:none;">
+      <div class="kpi-mini" style="border-color:var(--color-primary-400);">
+        <span class="material-symbols-outlined" style="font-size:26px; color:var(--color-primary-400);">folder</span>
+        <div><div class="val" id="kpi-total">0</div><div class="lbl">Total en Período</div></div>
       </div>
-      <div class="kpi-card" style="--kpi-accent:var(--color-violencia);">
-        <div class="kpi-card__icon"><span class="material-symbols-outlined">gavel</span></div>
-        <div class="kpi-card__label">Violencia</div>
-        <div class="kpi-card__value" id="kpi-r-violencia">0</div>
+      <div class="kpi-mini" style="border-color:var(--color-violencia);">
+        <span class="material-symbols-outlined" style="font-size:26px; color:var(--color-violencia);">warning</span>
+        <div><div class="val" id="kpi-violencia">0</div><div class="lbl">Violencia</div></div>
       </div>
-      <div class="kpi-card" style="--kpi-accent:var(--color-sustancias);">
-        <div class="kpi-card__icon"><span class="material-symbols-outlined">science</span></div>
-        <div class="kpi-card__label">Sustancias</div>
-        <div class="kpi-card__value" id="kpi-r-sustancias">0</div>
+      <div class="kpi-mini" style="border-color:var(--color-sustancias);">
+        <span class="material-symbols-outlined" style="font-size:26px; color:var(--color-sustancias);">science</span>
+        <div><div class="val" id="kpi-sustancias">0</div><div class="lbl">Sustancias</div></div>
       </div>
-      <div class="kpi-card" style="--kpi-accent:var(--color-suicidio);">
-        <div class="kpi-card__icon"><span class="material-symbols-outlined">psychology</span></div>
-        <div class="kpi-card__label">Conducta Suicida</div>
-        <div class="kpi-card__value" id="kpi-r-suicidio">0</div>
+      <div class="kpi-mini" style="border-color:var(--color-suicidio);">
+        <span class="material-symbols-outlined" style="font-size:26px; color:var(--color-suicidio);">psychology</span>
+        <div><div class="val" id="kpi-suicidio">0</div><div class="lbl">Cond. Suicida</div></div>
+      </div>
+      <div class="kpi-mini" style="border-color:var(--color-discapacidad);">
+        <span class="material-symbols-outlined" style="font-size:26px; color:var(--color-discapacidad);">accessible</span>
+        <div><div class="val" id="kpi-discapacidad">0</div><div class="lbl">Discapacidad</div></div>
       </div>
     </div>
 
-    <!-- Tabla de resultados -->
-    <div class="card">
-      <div class="card__header">
-        <h2 class="card__title"><span class="material-symbols-outlined">table_chart</span>Resultados</h2>
-        <span class="text-xs text-muted" id="total-reporte"></span>
+    <!-- Grid de gráficas + tabla -->
+    <div style="display:grid; grid-template-columns:300px 1fr; gap:16px; align-items:start;">
+
+      <!-- Columna izquierda: Distribución + Tendencia barras -->
+      <div>
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card__header"><h3 class="card__title"><span class="material-symbols-outlined">pie_chart</span>Distribución por Ruta</h3></div>
+          <div class="card__body" id="chart-dist" style="padding:16px 20px;">
+            <div class="empty-state" style="padding:24px;">
+              <span class="material-symbols-outlined">bar_chart</span>
+              <div class="empty-state__title">Sin datos</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card__header"><h3 class="card__title"><span class="material-symbols-outlined">trending_up</span>Por Estado</h3></div>
+          <div class="card__body" id="chart-estado" style="padding:16px 20px;">
+            <div class="empty-state" style="padding:24px;">
+              <span class="material-symbols-outlined">bar_chart</span>
+              <div class="empty-state__title">Sin datos</div>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="table-wrapper">
-        <table class="table">
-          <thead>
-            <tr>
-              <th>Código</th>
-              <th>Ruta</th>
-              <th>Estado</th>
-              <th>Sector</th>
-              <th>Fecha Evento</th>
-              <th>Fecha Registro</th>
-              <th>Creado por</th>
-            </tr>
-          </thead>
-          <tbody id="tabla-reporte">
-            <tr><td colspan="7"><div class="empty-state" style="padding:32px;"><span class="material-symbols-outlined">bar_chart</span><div class="empty-state__title">Configure filtros y genere el reporte</div></div></td></tr>
-          </tbody>
-        </table>
+
+      <!-- Tabla de resultados -->
+      <div class="card">
+        <div class="card__header">
+          <h2 class="card__title"><span class="material-symbols-outlined">table_chart</span>Detalle de Casos</h2>
+          <span class="text-xs text-muted" id="total-reporte"></span>
+        </div>
+        <div class="table-wrapper">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Ruta</th>
+                <th>Persona</th>
+                <th>Municipio</th>
+                <th>Estado</th>
+                <th>Fecha Caso</th>
+                <th>Registrado por</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-reporte">
+              <tr><td colspan="7">
+                <div class="empty-state" style="padding:40px;">
+                  <span class="material-symbols-outlined">bar_chart</span>
+                  <div class="empty-state__title">Configure filtros y genere el reporte</div>
+                </div>
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card__footer" id="paginacion-reporte"
+             style="display:flex; justify-content:center; gap:8px;"></div>
       </div>
     </div>
   </main>
@@ -121,71 +242,213 @@
 <script src="../js/auth.js"></script>
 <script src="../js/utils.js"></script>
 <script>
-  requireAuth(); populateUserUI();
-  let reporteData = [];
+  requireAuth();
+  populateUserUI();
 
-  async function generarReporte() {
-    const params = {};
-    if (document.getElementById('f-desde').value)  params.desde  = document.getElementById('f-desde').value;
-    if (document.getElementById('f-hasta').value)  params.hasta  = document.getElementById('f-hasta').value;
-    if (document.getElementById('f-ruta').value)   params.ruta   = document.getElementById('f-ruta').value;
-    if (document.getElementById('f-sector').value) params.sector = document.getElementById('f-sector').value;
+  let reporteData  = [];
+  let currentPage  = 1;
 
+  // ─── Detectar ruta desde nombre ───────────────────────────────
+  function detectarRuta(nombre) {
+    const n = (nombre ?? '').toLowerCase();
+    if (n.includes('violencia'))    return 'violencia';
+    if (n.includes('sustancias'))   return 'sustancias';
+    if (n.includes('suicida') || n.includes('suicidio')) return 'suicidio';
+    if (n.includes('discapacidad')) return 'discapacidad';
+    return 'otro';
+  }
+
+  function badgeRutaLabel(ruta) {
+    const map = {
+      violencia:    `<span class="badge badge-violencia">Violencia</span>`,
+      sustancias:   `<span class="badge badge-sustancias">Sustancias</span>`,
+      suicidio:     `<span class="badge badge-suicidio">C. Suicida</span>`,
+      discapacidad: `<span class="badge" style="background:rgba(13,148,136,.2);color:var(--color-discapacidad);border:1px solid rgba(13,148,136,.35);">Discapacidad</span>`,
+      otro:         `<span class="badge">General</span>`,
+    };
+    return map[ruta] ?? map.otro;
+  }
+
+  // ─── Generar reporte ────────────────────────────────────────────
+  async function generarReporte(page = 1) {
+    currentPage = page;
     const btn = document.getElementById('btn-generar');
     setLoading(btn, true);
+
     try {
-      const data = await api.get('/dashboard/reportes', params);
-      reporteData = data.data ?? [];
-      renderTabla(reporteData);
-      renderKPIs(reporteData);
-      document.getElementById('total-reporte').textContent = `${reporteData.length} registros`;
-    } catch(err) { toast.error(err.message); }
-    finally { setLoading(btn, false); }
+      const params = { limit: 20, page };
+      const desde   = document.getElementById('f-desde').value;
+      const hasta   = document.getElementById('f-hasta').value;
+      const estado  = document.getElementById('f-estado').value;
+      const rutaK   = document.getElementById('f-ruta').value;
+      if (desde)  params.fecha_desde = desde;
+      if (hasta)  params.fecha_hasta = hasta;
+      if (estado) params.estado      = estado;
+
+      // Cargar todos los casos que coincidan (hasta 200 para estadísticas)
+      const allParams = { ...params, limit: 200, page: 1 };
+      const allData   = await api.get('/casos', allParams);
+      let   allRows   = allData.data ?? [];
+
+      // Filtro de ruta en cliente
+      if (rutaK) allRows = allRows.filter(r => detectarRuta(r.nombre) === rutaK);
+
+      reporteData = allRows;
+      renderKPIs(allRows);
+      renderDistribucion(allRows);
+      renderEstado(allRows);
+
+      // Paginación en cliente para la tabla
+      const pageSize = 20;
+      const pageRows = allRows.slice((page - 1) * pageSize, page * pageSize);
+      renderTabla(pageRows);
+
+      const total = allRows.length;
+      document.getElementById('total-reporte').textContent =
+        total > 0 ? `${total} caso${total !== 1 ? 's' : ''}` : '';
+
+      // Paginación
+      renderPagination(
+        document.getElementById('paginacion-reporte'),
+        page,
+        page < Math.ceil(total / pageSize),
+        generarReporte
+      );
+
+      document.getElementById('btn-exportar-csv').disabled = (total === 0);
+      document.getElementById('kpi-row').style.display = '';
+
+    } catch (err) {
+      toast.error('Error al generar reporte: ' + err.message);
+    } finally {
+      setLoading(btn, false, '<span class="material-symbols-outlined">search</span> Generar Reporte');
+    }
   }
 
   function renderTabla(rows) {
     const tbody = document.getElementById('tabla-reporte');
     if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state" style="padding:32px;"><span class="material-symbols-outlined">inbox</span><div class="empty-state__title">Sin resultados</div></div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7">
+        <div class="empty-state" style="padding:40px;">
+          <span class="material-symbols-outlined">inbox</span>
+          <div class="empty-state__title">Sin resultados</div>
+          <div class="empty-state__desc">No hay casos que coincidan con los filtros seleccionados.</div>
+        </div>
+      </td></tr>`;
       return;
     }
-    tbody.innerHTML = rows.map(r => `
-      <tr>
-        <td><span style="font-family:var(--font-mono);font-size:0.8rem;">${escapeHtml(r.codigo_caso)}</span></td>
-        <td>${badgeRuta(r.ruta_atencion)}</td>
-        <td>${badgeEstado(r.estado)}</td>
-        <td>${r.sector_geografico}</td>
-        <td class="text-muted text-sm">${r.fecha_evento ? formatDate(r.fecha_evento) : '—'}</td>
-        <td class="text-muted text-sm">${formatDate(r.fecha_creacion)}</td>
-        <td class="text-sm">${escapeHtml(r.creado_por ?? '—')}</td>
-      </tr>`).join('');
+    tbody.innerHTML = rows.map(r => {
+      const ruta = detectarRuta(r.nombre);
+      return `<tr>
+        <td><span style="font-family:var(--font-mono); font-size:.8rem;">${escapeHtml(r.codigo ?? '—')}</span></td>
+        <td>${badgeRutaLabel(ruta)}</td>
+        <td class="text-sm">${escapeHtml(r.persona_nombre ?? '—')}</td>
+        <td class="text-sm">${escapeHtml(r.ciudad ?? '—')}</td>
+        <td>${badgeEstadoCaso(r.estado)}</td>
+        <td class="text-muted text-sm">${r.fecha ? formatDate(r.fecha) : '—'}</td>
+        <td class="text-sm">${escapeHtml(r.usuario_nombre ?? '—')}</td>
+      </tr>`;
+    }).join('');
   }
 
   function renderKPIs(rows) {
-    const kpiGrid = document.getElementById('kpi-reporte');
-    kpiGrid.style.display = '';
-    document.getElementById('kpi-r-total').textContent = rows.length;
-    document.getElementById('kpi-r-violencia').textContent  = rows.filter(r=>r.ruta_atencion==='VIOLENCIA').length;
-    document.getElementById('kpi-r-sustancias').textContent = rows.filter(r=>r.ruta_atencion==='SUSTANCIAS_PSICOACTIVAS').length;
-    document.getElementById('kpi-r-suicidio').textContent   = rows.filter(r=>r.ruta_atencion==='CONDUCTA_SUICIDA').length;
+    document.getElementById('kpi-total').textContent        = rows.length;
+    document.getElementById('kpi-violencia').textContent    = rows.filter(r => detectarRuta(r.nombre) === 'violencia').length;
+    document.getElementById('kpi-sustancias').textContent   = rows.filter(r => detectarRuta(r.nombre) === 'sustancias').length;
+    document.getElementById('kpi-suicidio').textContent     = rows.filter(r => detectarRuta(r.nombre) === 'suicidio').length;
+    document.getElementById('kpi-discapacidad').textContent = rows.filter(r => detectarRuta(r.nombre) === 'discapacidad').length;
   }
 
-  document.getElementById('btn-generar').addEventListener('click', generarReporte);
+  function renderDistribucion(rows) {
+    const tipos = [
+      { key: 'violencia',    label: 'Violencia',     color: 'var(--color-violencia)'    },
+      { key: 'sustancias',   label: 'Sustancias',     color: 'var(--color-sustancias)'   },
+      { key: 'suicidio',     label: 'Cond. Suicida', color: 'var(--color-suicidio)'     },
+      { key: 'discapacidad', label: 'Discapacidad',  color: 'var(--color-discapacidad)' },
+    ];
+    const total = rows.length;
+    const cont  = document.getElementById('chart-dist');
+
+    if (!total) {
+      cont.innerHTML = `<div class="empty-state" style="padding:24px;">
+        <span class="material-symbols-outlined">bar_chart</span><div class="empty-state__title">Sin datos</div>
+      </div>`;
+      return;
+    }
+
+    cont.innerHTML = `<div class="dist-row">` + tipos.map(t => {
+      const val = rows.filter(r => detectarRuta(r.nombre) === t.key).length;
+      const pct = total > 0 ? Math.round((val / total) * 100) : 0;
+      return `<div class="dist-item">
+        <div style="display:flex; justify-content:space-between; font-size:.8125rem;">
+          <span>${t.label}</span>
+          <span class="font-semibold">${val} <span class="text-muted">(${pct}%)</span></span>
+        </div>
+        <div class="track"><div class="fill" style="width:${pct}%; background:${t.color};"></div></div>
+      </div>`;
+    }).join('') + `</div>`;
+  }
+
+  function renderEstado(rows) {
+    const estados = [
+      { key: 'pendiente',  label: 'Pendiente',   color: '#f59e0b' },
+      { key: 'en_proceso', label: 'En Proceso',  color: '#3b82f6' },
+      { key: 'cerrado',    label: 'Cerrado',      color: '#4ade80' },
+    ];
+    const total = rows.length;
+    const cont  = document.getElementById('chart-estado');
+
+    if (!total) {
+      cont.innerHTML = `<div class="empty-state" style="padding:24px;">
+        <span class="material-symbols-outlined">bar_chart</span><div class="empty-state__title">Sin datos</div>
+      </div>`;
+      return;
+    }
+
+    const max = Math.max(...estados.map(e => rows.filter(r => r.estado === e.key).length), 1);
+
+    cont.innerHTML = `<div class="chart-bar-row">` + estados.map(e => {
+      const val = rows.filter(r => r.estado === e.key).length;
+      const h   = Math.max((val / max) * 100, val > 0 ? 4 : 0);
+      return `<div class="chart-bar-col">
+        <span class="bar-val">${val}</span>
+        <div class="bar" style="height:${h}%; background:${e.color};"></div>
+        <span class="bar-label">${e.label}</span>
+      </div>`;
+    }).join('') + `</div>`;
+  }
+
+  // ─── Exportar CSV ──────────────────────────────────────────────
   document.getElementById('btn-exportar-csv').addEventListener('click', () => {
     if (!reporteData.length) { toast.warning('Genere un reporte primero'); return; }
-    const headers = ['Código','Ruta','Estado','Sector','Fecha Evento','Fecha Registro','Creado por'];
+    const headers = ['Código','Ruta','Persona','Municipio','Estado','Fecha Caso','Registrado por'];
     const rows = reporteData.map(r => [
-      r.codigo_caso, r.ruta_atencion, r.estado, r.sector_geografico,
-      r.fecha_evento ? formatDate(r.fecha_evento) : '', formatDate(r.fecha_creacion), r.creado_por ?? '',
+      r.codigo ?? '', detectarRuta(r.nombre), r.persona_nombre ?? '',
+      r.ciudad ?? '', r.estado ?? '', r.fecha ? formatDate(r.fecha) : '',
+      r.usuario_nombre ?? '',
     ]);
-    const csv = [headers, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+    const csv = [headers, ...rows]
+      .map(row => row.map(c => `"${String(c).replace(/"/g,'""')}"`).join(','))
+      .join('\n');
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = `reporte-clinical-slate-${new Date().toISOString().slice(0,10)}.csv`;
-    a.click(); URL.revokeObjectURL(url);
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url;
+    a.download = `reporte-clinical-slate-${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
     toast.success('CSV exportado exitosamente');
   });
+
+  document.getElementById('btn-generar').addEventListener('click', () => generarReporte(1));
+  document.getElementById('btn-refresh').addEventListener('click', () => generarReporte(currentPage));
+  document.getElementById('btn-limpiar').addEventListener('click', () => {
+    ['f-desde','f-hasta','f-ruta','f-estado'].forEach(id => document.getElementById(id).value = '');
+    generarReporte(1);
+  });
+
+  // Carga automática al abrir
+  generarReporte(1);
 </script>
 </body>
 </html>

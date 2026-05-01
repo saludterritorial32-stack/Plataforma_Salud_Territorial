@@ -1,181 +1,140 @@
 /**
- * auth.js — Gestión de sesión, login, logout y redirects por rol.
- * Alineado al schema v2: campo 'correo' (no username), 'rol_entidad' en el JWT.
+ * auth.js — Nuevo schema (usuario + dependencia, sin rol_entidad)
+ * Gestión de sesión JWT para Clinical Slate v2
  */
 
-// ─── Claves de sessionStorage ────────────────────────────────────────────────
-const TOKEN_KEY = 'cs_token';
-const USER_KEY  = 'cs_user';
-
-// ─── Guardar y recuperar sesión ──────────────────────────────────────────────
-
-function saveSession(token, user) {
-  sessionStorage.setItem(TOKEN_KEY, token);
-  sessionStorage.setItem(USER_KEY, JSON.stringify(user));
+// ─── isAuthenticated ──────────────────────────────────────────
+/** Retorna true si hay token en sessionStorage */
+function isAuthenticated() {
+  return !!sessionStorage.getItem('cs_token');
 }
 
-function clearSession() {
-  sessionStorage.removeItem(TOKEN_KEY);
-  sessionStorage.removeItem(USER_KEY);
-}
-
-function getToken()  { return sessionStorage.getItem(TOKEN_KEY); }
-
+// ─── getUser ──────────────────────────────────────────────────
+/** Retorna el objeto usuario parseado del sessionStorage, o null */
 function getUser() {
-  try {
-    return JSON.parse(sessionStorage.getItem(USER_KEY) ?? 'null');
-  } catch {
-    return null;
-  }
+  const raw = sessionStorage.getItem('cs_user');
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch { return null; }
 }
 
-function isAuthenticated() { return !!getToken(); }
-
-// ─── Proteger páginas privadas ───────────────────────────────────────────────
-
+// ─── requireAuth ──────────────────────────────────────────────
+/**
+ * Verifica que haya sesión activa.
+ * Si no hay token, redirige al login.
+ * Retorna el objeto usuario (para usarlo en la página).
+ */
 function requireAuth() {
   if (!isAuthenticated()) {
-    window.location.href = '/pages/login.html';
+    window.location.href = 'login.html';
     return null;
   }
   return getUser();
 }
 
-// ─── Roles del sistema (alineados a rol_entidad_enum de BD) ─────────────────
-const ROL = {
-  SECRETARIA_SALUD:   'secretaria_salud',
-  POLICIA:            'policia',
-  IPS:                'ips',
-  EAPB:               'eapb',
-  MEDICINA_LEGAL:     'medicina_legal',
-  INSPECCION_POLICIA: 'inspeccion_policia',
-  COMISARIA_FAMILIA:  'comisaria_familia',
-  FISCALIA:           'fiscalia',
-  SECRETARIA_MUJER:   'secretaria_mujer',
-};
-
+// ─── login ────────────────────────────────────────────────────
 /**
- * Verifica si el usuario puede crear/editar casos.
- * Solo secretaria_salud tiene ese privilegio en el nuevo schema.
- */
-function canCreateCasos(user) {
-  return user?.rol_entidad === ROL.SECRETARIA_SALUD;
-}
-
-function isAdmin(user) {
-  return user?.rol_entidad === ROL.SECRETARIA_SALUD;
-}
-
-// ─── Login ───────────────────────────────────────────────────────────────────
-
-/**
- * Login con correo + password (campo 'correo', no 'username').
- * @param {string} correo
- * @param {string} password
+ * Realiza el POST /api/auth/login.
+ * Maneja UI del botón y muestra errores.
+ * En éxito guarda token y redirige.
  */
 async function login(correo, password) {
-  const data = await api.post('/auth/login', { correo, password });
-  saveSession(data.token, data.user);
-  redirectByRole(data.user);
-}
+  const btn   = document.getElementById('btn-login');
+  const errEl = document.getElementById('login-error');
 
-// ─── Logout ──────────────────────────────────────────────────────────────────
+  // Limpiar error previo
+  if (errEl) {
+    errEl.textContent = '';
+    errEl.style.display = 'none';
+  }
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Verificando...';
+  }
 
-async function logout() {
   try {
-    await api.post('/auth/logout', {});
-  } catch {
-    // Ignorar errores en logout — siempre limpiar sesión
-  } finally {
-    clearSession();
-    window.location.href = '/pages/login.html';
+    const baseUrl = window.API_BASE_URL ?? 'http://localhost:3000/api';
+    const res = await fetch(`${baseUrl}/auth/login`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({
+        correo:   correo.trim().toLowerCase(),
+        password: password,
+      }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error ?? 'Credenciales inválidas');
+    }
+
+    // Guardar sesión
+    sessionStorage.setItem('cs_token', data.token);
+    sessionStorage.setItem('cs_user',  JSON.stringify(data.user));
+
+    // Redirigir al dashboard
+    window.location.href = 'dashboard.html';
+
+  } catch (err) {
+    // Mostrar error (visible)
+    if (errEl) {
+      errEl.textContent    = err.message ?? 'Error al conectar con el servidor';
+      errEl.style.display  = 'block';
+    }
+    if (btn) {
+      btn.disabled  = false;
+      btn.innerHTML = '<span class="material-symbols-outlined">login</span> Iniciar sesión';
+    }
+    // Re-lanzar para que login.html pueda capturarlo si lo necesita
+    throw err;
   }
 }
 
-// ─── Redirect según rol entidad ──────────────────────────────────────────────
-
-function redirectByRole(user) {
-  // Todos los roles aterrizan en el dashboard
-  // El dashboard mostrará vistas diferenciadas según rol_entidad
-  window.location.href = '/pages/dashboard.html';
+// ─── logout ───────────────────────────────────────────────────
+function logout() {
+  sessionStorage.clear();
+  window.location.href = 'login.html';
 }
 
-// ─── Poblar UI con datos del usuario ────────────────────────────────────────
+// ─── isExterno ────────────────────────────────────────────────
+/** Retorna true si el usuario autenticado es una entidad externa */
+function isExterno() {
+  const user = getUser();
+  return user ? !!user.is_externo : false;
+}
 
+// ─── populateUserUI ───────────────────────────────────────────
+/** Rellena elementos con data-user-* con los datos del usuario */
 function populateUserUI() {
   const user = getUser();
   if (!user) return;
 
-  // Nombre de usuario
-  document.querySelectorAll('[data-user-nombre]').forEach(el => {
-    el.textContent = user.nombre ?? '';
-  });
+  const nombre    = user.nombre      ?? '—';
+  const dep       = user.dependencia ?? 'Secretaría de Salud';
+  const externo   = !!user.is_externo;
 
-  // Entidad (formateada)
+  document.querySelectorAll('[data-user-nombre]').forEach(el => el.textContent = nombre);
   document.querySelectorAll('[data-user-entidad]').forEach(el => {
-    el.textContent = formatRolEntidad(user.rol_entidad);
+    el.textContent = dep;
+    if (externo) el.style.color = 'var(--color-discapacidad)';
   });
+  document.querySelectorAll('[data-user-rol]').forEach(el => el.textContent = dep);
 
-  // Sector (solo para comisaría y similares)
-  document.querySelectorAll('[data-user-sector]').forEach(el => {
-    el.textContent = user.sector ? `Sector ${formatSector(user.sector)}` : '';
-    el.style.display = user.sector ? '' : 'none';
-  });
-
-  // Mostrar/ocultar elementos según rol_entidad
-  document.querySelectorAll('[data-require-rol]').forEach(el => {
-    const required = el.dataset.requireRol.split(',').map(s => s.trim());
-    el.style.display = required.includes(user.rol_entidad) ? '' : 'none';
-  });
-
-  // Ocultar acciones de creación para roles no admin
+  // Mostrar/ocultar elementos de super_usuario / admin
+  // Entidades externas tampoco tienen acceso admin
+  const esAdmin = !!user.id_superusuario && !externo;
   document.querySelectorAll('[data-require-admin]').forEach(el => {
-    el.style.display = isAdmin(user) ? '' : 'none';
+    el.style.display = esAdmin ? '' : 'none';
   });
-}
 
-// ─── Formatters ──────────────────────────────────────────────────────────────
-
-/**
- * Convierte rol_entidad (minúsculas) a nombre legible.
- */
-function formatRolEntidad(rol) {
-  const map = {
-    secretaria_salud:   'Secretaría de Salud',
-    policia:            'Policía Nacional',
-    ips:                'IPS',
-    eapb:               'EAPB',
-    medicina_legal:     'Medicina Legal',
-    inspeccion_policia: 'Inspección de Policía',
-    comisaria_familia:  'Comisaría de Familia',
-    fiscalia:           'Fiscalía',
-    secretaria_mujer:   'Secretaría de la Mujer',
-  };
-  return map[rol] ?? rol ?? '—';
-}
-
-function formatSector(sector) {
-  const map = {
-    norte: 'Norte', sur: 'Sur', oriente: 'Oriente',
-    occidente: 'Occidente', centro: 'Centro', rural: 'Rural',
-    // Backward compat con MAYÚSCULAS
-    NORTE: 'Norte', SUR: 'Sur', ORIENTE: 'Oriente',
-    OCCIDENTE: 'Occidente', CENTRO: 'Centro', RURAL: 'Rural',
-  };
-  return map[sector] ?? sector;
-}
-
-// Alias para compatibilidad con código viejo
-const formatEntidad = formatRolEntidad;
-
-// ─── Exportar al scope global ────────────────────────────────────────────────
-if (typeof window !== 'undefined') {
-  Object.assign(window, {
-    ROL, login, logout, requireAuth,
-    getUser, getToken, isAuthenticated,
-    isAdmin, canCreateCasos,
-    populateUserUI,
-    formatRolEntidad, formatEntidad, formatSector,
-    saveSession, clearSession,
-  });
+  // Mostrar badge de entidad externa en la UI
+  if (externo) {
+    document.querySelectorAll('[data-user-entidad]').forEach(el => {
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.style.cssText = 'font-size:.65rem;padding:2px 6px;margin-left:6px;background:rgba(13,148,136,.2);color:var(--color-discapacidad);border:1px solid rgba(13,148,136,.3);';
+      badge.textContent = 'Entidad';
+      el.appendChild(badge);
+    });
+  }
 }

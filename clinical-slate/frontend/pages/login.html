@@ -138,29 +138,21 @@
     // ─── Submit del formulario ────────────────────────────────────
     document.getElementById('login-form').addEventListener('submit', async function(e) {
       e.preventDefault();
-      const btn     = document.getElementById('btn-login');
-      const errorEl = document.getElementById('login-error');
+      const correo   = document.getElementById('correo').value.trim().toLowerCase();
+      const password = document.getElementById('password').value;
 
-      errorEl.style.display = 'none';
-      btn.disabled   = true;
-      btn.innerHTML  = '<span class="spinner"></span> Verificando...';
-
-      try {
-        // CRÍTICO: campo 'correo' (no username) — alineado al nuevo schema
-        const correo   = document.getElementById('correo').value.trim().toLowerCase();
-        const password = document.getElementById('password').value;
-
-        if (!correo || !password) {
-          throw new Error('Complete todos los campos');
-        }
-
-        await login(correo, password);  // auth.js → POST /api/auth/login { correo, password }
-
-      } catch (err) {
-        errorEl.textContent = err.message ?? 'Credenciales inválidas. Intente nuevamente.';
+      if (!correo || !password) {
+        const errorEl = document.getElementById('login-error');
+        errorEl.textContent   = 'Complete todos los campos';
         errorEl.style.display = 'block';
-        btn.disabled  = false;
-        btn.innerHTML = '<span class="material-symbols-outlined">login</span> Iniciar sesión';
+        return;
+      }
+
+      // login() en auth.js maneja botón, errores y redirección
+      try {
+        await login(correo, password);
+      } catch (_) {
+        // El error ya fue mostrado por auth.js — no hacer nada aquí
       }
     });
   </script>

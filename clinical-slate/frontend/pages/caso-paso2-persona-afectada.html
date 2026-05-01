@@ -6,6 +6,30 @@
   <title>Nuevo Caso — Paso 2 — Clinical Slate</title>
   <link rel="stylesheet" href="../css/clinical-slate.css">
   <script>window.API_BASE_URL = 'http://localhost:3000/api';</script>
+  <style>
+    .etapa-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: .8rem; font-weight: 600; padding: 4px 12px;
+      border-radius: 20px;
+    }
+    .discapacidad-tipos {
+      display: grid; grid-template-columns: repeat(2,1fr); gap: 6px;
+      margin-top: 8px;
+    }
+    .disc-item {
+      display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+      border-radius: var(--radius-md); border: 1px solid var(--color-border);
+      background: var(--color-surface-2); cursor: pointer;
+      transition: all var(--transition-fast); font-size: .875rem;
+    }
+    .disc-item input { accent-color: var(--color-primary-400); flex-shrink: 0; }
+    .disc-item.checked { border-color: var(--color-primary-400); background: rgba(99,102,241,.1); }
+    .section-title {
+      font-size: .875rem; font-weight: 600; color: var(--color-text-secondary);
+      margin: 20px 0 12px; display: flex; align-items: center; gap: 6px;
+    }
+    .section-title .material-symbols-outlined { font-size: 18px; }
+  </style>
 </head>
 <body>
 <div class="app-layout">
@@ -16,9 +40,9 @@
     </div>
     <nav class="sidebar__nav">
       <div class="nav-section">
-        <a href="dashboard.html" class="nav-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
-        <a href="consultar-casos.html" class="nav-item"><span class="material-symbols-outlined">folder_open</span>Casos</a>
-        <a href="notificaciones.html" class="nav-item"><span class="material-symbols-outlined">notifications</span>Notificaciones</a>
+        <a href="dashboard.html"               class="nav-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
+        <a href="consultar-casos.html"         class="nav-item"><span class="material-symbols-outlined">folder_open</span>Casos</a>
+        <a href="notificaciones.html"          class="nav-item"><span class="material-symbols-outlined">notifications</span>Notificaciones</a>
         <a href="caso-paso1-info-inicial.html" class="nav-item active"><span class="material-symbols-outlined">add_circle</span>Nuevo Caso</a>
       </div>
     </nav>
@@ -44,26 +68,14 @@
   <main class="main-content">
     <!-- STEPPER -->
     <div class="stepper">
-      <div class="step step--done">
-        <div style="display:flex;flex-direction:column;align-items:center;">
-          <div class="step__indicator"><span class="material-symbols-outlined" style="font-size:16px;">check</span></div>
-          <div class="step__label">Info Inicial</div>
-        </div>
-        <div class="step__connector"></div>
-      </div>
-      <div class="step step--active">
-        <div style="display:flex;flex-direction:column;align-items:center;">
-          <div class="step__indicator">2</div>
-          <div class="step__label">Persona Afectada</div>
-        </div>
-        <div class="step__connector"></div>
-      </div>
+      <div class="step step--done"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator"><span class="material-symbols-outlined" style="font-size:16px;">check</span></div><div class="step__label">Info Inicial</div></div><div class="step__connector"></div></div>
+      <div class="step step--active"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator">2</div><div class="step__label">Persona Afectada</div></div><div class="step__connector"></div></div>
       <div class="step"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator">3</div><div class="step__label">Acudiente / Agresor</div></div><div class="step__connector"></div></div>
       <div class="step"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator">4</div><div class="step__label">Detalle Ruta</div></div><div class="step__connector"></div></div>
       <div class="step"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator">5</div><div class="step__label">Resultado</div></div></div>
     </div>
 
-    <div class="card" style="max-width:720px; margin:0 auto;">
+    <div class="card" style="max-width:760px; margin:0 auto;">
       <div class="card__header">
         <h2 class="card__title">
           <span class="material-symbols-outlined">person</span>
@@ -75,15 +87,22 @@
         </span>
       </div>
       <div class="card__body">
-        <p class="text-xs text-muted" style="margin-bottom:16px;">
-          <span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle;">shield</span>
-          Los datos de la persona afectada se almacenan cifrados con AES-256-GCM.
-        </p>
-
         <form id="form-paso2" novalidate>
+
+          <!-- ── 1. Identificación ─────────────────────────────── -->
+          <div class="section-title"><span class="material-symbols-outlined">badge</span> Identificación</div>
+
           <div class="form-group">
             <label class="form-label required" for="persona_nombre">Nombre Completo</label>
             <input type="text" id="persona_nombre" class="form-control" placeholder="Nombre y apellidos" required>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="persona_seudonimo">Seudónimo / Alias</label>
+              <input type="text" id="persona_seudonimo" class="form-control" placeholder="Nombre alternativo (si aplica)">
+            </div>
+            <div class="form-group"><!-- spacer --></div>
           </div>
 
           <div class="form-grid">
@@ -93,11 +112,8 @@
                 <option value="">Seleccione...</option>
                 <option value="CC">Cédula de Ciudadanía</option>
                 <option value="TI">Tarjeta de Identidad</option>
-                <option value="RC">Registro Civil</option>
                 <option value="CE">Cédula de Extranjería</option>
-                <option value="PA">Pasaporte</option>
-                <option value="NIT">NIT</option>
-                <option value="SIN_DOC">Sin documento</option>
+                <option value="PASAPORTE">Pasaporte</option>
               </select>
             </div>
             <div class="form-group">
@@ -106,26 +122,78 @@
             </div>
           </div>
 
+          <!-- ── 2. Nacimiento y Etapa de Vida ─────────────────── -->
+          <div class="section-title"><span class="material-symbols-outlined">cake</span> Nacimiento y Etapa de Vida</div>
+
           <div class="form-grid">
             <div class="form-group">
-              <label class="form-label" for="persona_fecha_nac">Fecha de Nacimiento</label>
-              <input type="date" id="persona_fecha_nac" class="form-control">
+              <label class="form-label required" for="persona_fecha_nac">Fecha de Nacimiento</label>
+              <input type="date" id="persona_fecha_nac" class="form-control" required>
             </div>
             <div class="form-group">
-              <label class="form-label" for="persona_sexo">Sexo</label>
-              <select id="persona_sexo" class="form-control">
-                <option value="">Seleccione...</option>
-                <option value="Masculino">Masculino</option>
-                <option value="Femenino">Femenino</option>
-                <option value="Intersexual">Intersexual</option>
-                <option value="Sin dato">Sin dato</option>
-              </select>
+              <label class="form-label">Etapa de Vida (calculada)</label>
+              <div style="margin-top:8px;">
+                <span class="etapa-badge" id="etapa-badge"
+                      style="background:var(--color-surface-2); color:var(--color-text-muted);">
+                  <span class="material-symbols-outlined" style="font-size:14px;">person</span>
+                  Ingrese fecha de nacimiento
+                </span>
+              </div>
+              <input type="hidden" id="etapa_vida">
             </div>
           </div>
 
           <div class="form-grid">
             <div class="form-group">
-              <label class="form-label" for="persona_genero">Género</label>
+              <label class="form-label" for="departamento_nacimiento">Departamento de Nacimiento</label>
+              <input type="text" id="departamento_nacimiento" class="form-control" placeholder="Ej: Boyacá">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="ciudad_nacimiento">Ciudad/Municipio de Nacimiento</label>
+              <input type="text" id="ciudad_nacimiento" class="form-control" placeholder="Ciudad de nacimiento">
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="nacionalidad">Nacionalidad</label>
+              <select id="nacionalidad" class="form-control">
+                <option value="Colombiana">Colombiana</option>
+                <option value="Venezolana">Venezolana</option>
+                <option value="Ecuatoriana">Ecuatoriana</option>
+                <option value="Peruana">Peruana</option>
+                <option value="Otra">Otra</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="estado_civil">Estado Civil</label>
+              <select id="estado_civil" class="form-control">
+                <option value="">Seleccione...</option>
+                <option value="Soltero/a">Soltero/a</option>
+                <option value="Casado/a">Casado/a</option>
+                <option value="Unión libre">Unión libre</option>
+                <option value="Separado/a">Separado/a</option>
+                <option value="Divorciado/a">Divorciado/a</option>
+                <option value="Viudo/a">Viudo/a</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- ── 3. Género y Orientación ────────────────────────── -->
+          <div class="section-title"><span class="material-symbols-outlined">transgender</span> Género y Orientación</div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="persona_sexo">Sexo Biológico</label>
+              <select id="persona_sexo" class="form-control">
+                <option value="">Seleccione...</option>
+                <option value="masculino">Masculino</option>
+                <option value="femenino">Femenino</option>
+                <option value="intersexual">Intersexual</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="persona_genero">Identidad de Género</label>
               <select id="persona_genero" class="form-control">
                 <option value="">Seleccione...</option>
                 <option value="Hombre">Hombre</option>
@@ -136,6 +204,32 @@
                 <option value="Prefiere no decir">Prefiere no decir</option>
               </select>
             </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="especificacion_identidad_genero">Especificación Identidad de Género</label>
+              <input type="text" id="especificacion_identidad_genero" class="form-control"
+                     placeholder="Descripción adicional (si aplica)">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="orientacion_sexual">Orientación Sexual</label>
+              <select id="orientacion_sexual" class="form-control">
+                <option value="">Seleccione...</option>
+                <option value="Heterosexual">Heterosexual</option>
+                <option value="Homosexual">Homosexual</option>
+                <option value="Bisexual">Bisexual</option>
+                <option value="Pansexual">Pansexual</option>
+                <option value="Asexual">Asexual</option>
+                <option value="Prefiere no decir">Prefiere no decir</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- ── 4. Etnia y Población ───────────────────────────── -->
+          <div class="section-title"><span class="material-symbols-outlined">groups</span> Pertenencia Étnica y Población</div>
+
+          <div class="form-grid">
             <div class="form-group">
               <label class="form-label" for="persona_etnia">Pertenencia Étnica</label>
               <select id="persona_etnia" class="form-control">
@@ -148,7 +242,172 @@
                 <option value="Rom/Gitano">Rom / Gitano</option>
               </select>
             </div>
+            <div class="form-group">
+              <label class="form-label" for="grupo_poblacional">Grupo Poblacional</label>
+              <select id="grupo_poblacional" class="form-control">
+                <option value="">Seleccione...</option>
+                <option value="Niños, Niñas y Adolescentes">Niños, Niñas y Adolescentes</option>
+                <option value="Adulto mayor">Adulto mayor</option>
+                <option value="Mujer">Mujer</option>
+                <option value="Habitante de calle">Habitante de calle</option>
+                <option value="Migrante">Migrante</option>
+                <option value="LGBTIQ+">LGBTIQ+</option>
+                <option value="Víctima de violencia">Víctima de violencia</option>
+                <option value="Otro">Otro</option>
+              </select>
+            </div>
           </div>
+
+          <!-- ── 5. Discapacidad ────────────────────────────────── -->
+          <div class="section-title"><span class="material-symbols-outlined">accessible</span> Discapacidad</div>
+
+          <div class="form-group">
+            <label class="form-label">¿Presenta Discapacidad?</label>
+            <div style="display:flex; gap:16px; margin-top:8px;">
+              <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                <input type="radio" name="tiene_discapacidad" value="si" id="disc-si"> Sí
+              </label>
+              <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                <input type="radio" name="tiene_discapacidad" value="no" id="disc-no" checked> No
+              </label>
+            </div>
+          </div>
+
+          <div id="grupo-discapacidad" style="display:none; margin-bottom:12px;">
+            <label class="form-label">Tipo(s) de Discapacidad</label>
+            <div class="discapacidad-tipos" id="tipos-discapacidad">
+              <label class="disc-item"><input type="checkbox" value="Física"> Discapacidad Física</label>
+              <label class="disc-item"><input type="checkbox" value="Auditiva"> Discapacidad Auditiva</label>
+              <label class="disc-item"><input type="checkbox" value="Visual"> Discapacidad Visual</label>
+              <label class="disc-item"><input type="checkbox" value="Psicosocial"> Discapacidad Psicosocial</label>
+              <label class="disc-item"><input type="checkbox" value="Cognitiva"> Discapacidad Cognitiva</label>
+              <label class="disc-item" style="grid-column:span 2;">
+                <input type="checkbox" value="Múltiple"> Discapacidad Múltiple
+              </label>
+            </div>
+            <input type="hidden" id="tipo_discapacidad">
+
+            <div class="form-group" style="margin-top:10px;">
+              <label class="form-label" for="especificacion_discapacidad">Especificación / Descripción de la Discapacidad</label>
+              <input type="text" id="especificacion_discapacidad" class="form-control"
+                     placeholder="Describa la discapacidad con detalle">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="patologia">Patología Asociada (diagnóstico CIE-10)</label>
+              <input type="text" id="patologia" class="form-control"
+                     placeholder="Ej: F70 — Retraso mental leve">
+            </div>
+          </div>
+
+          <!-- ── 6. Residencia y Contacto ───────────────────────── -->
+          <div class="section-title"><span class="material-symbols-outlined">home</span> Residencia y Contacto</div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="ciudad_residencia">Ciudad de Residencia</label>
+              <input type="text" id="ciudad_residencia" class="form-control" placeholder="Ciudad donde vive">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="direccion_residencia">Dirección de Residencia</label>
+              <input type="text" id="direccion_residencia" class="form-control" placeholder="Calle, carrera...">
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="persona_telefono">Teléfono Principal</label>
+              <input type="tel" id="persona_telefono" class="form-control" placeholder="Número de contacto">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="persona_telefono2">Teléfono Alternativo</label>
+              <input type="tel" id="persona_telefono2" class="form-control" placeholder="Número alternativo">
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="ocupacion">Ocupación</label>
+              <input type="text" id="ocupacion" class="form-control" placeholder="Profesión u oficio">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="escolaridad">Escolaridad</label>
+              <select id="escolaridad" class="form-control">
+                <option value="">Seleccione...</option>
+                <option value="Sin escolaridad">Sin escolaridad</option>
+                <option value="Primaria incompleta">Primaria incompleta</option>
+                <option value="Primaria completa">Primaria completa</option>
+                <option value="Secundaria incompleta">Secundaria incompleta</option>
+                <option value="Secundaria completa">Secundaria completa</option>
+                <option value="Técnico/Tecnólogo">Técnico / Tecnólogo</option>
+                <option value="Universitario">Universitario</option>
+                <option value="Posgrado">Posgrado</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- ── 7. Salud y Socioeconómico ─────────────────────── -->
+          <div class="section-title"><span class="material-symbols-outlined">health_and_safety</span> Salud y Condición Socioeconómica</div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="tipo_regimen_salud">Régimen de Salud</label>
+              <select id="tipo_regimen_salud" class="form-control">
+                <option value="">Seleccione...</option>
+                <option value="Contributivo">Contributivo</option>
+                <option value="Subsidiado">Subsidiado</option>
+                <option value="Especial">Especial</option>
+                <option value="No asegurado">No asegurado</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="eapb">EAPB / EPS</label>
+              <input type="text" id="eapb" class="form-control" placeholder="Nombre de la EAPB">
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="estrato">Estrato Socioeconómico</label>
+              <select id="estrato" class="form-control">
+                <option value="">Seleccione...</option>
+                <option value="1">Estrato 1</option>
+                <option value="2">Estrato 2</option>
+                <option value="3">Estrato 3</option>
+                <option value="4">Estrato 4</option>
+                <option value="5">Estrato 5</option>
+                <option value="6">Estrato 6</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">¿Beneficiario SISBÉN?</label>
+              <div style="display:flex; gap:16px; margin-top:8px;">
+                <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                  <input type="radio" name="tiene_sisben" value="si" id="sisben-si"> Sí
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                  <input type="radio" name="tiene_sisben" value="no" id="sisben-no" checked> No
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group" id="grupo-categoria-sisben" style="display:none;">
+            <label class="form-label" for="categoria_sisben">Categoría SISBÉN</label>
+            <select id="categoria_sisben" class="form-control">
+              <option value="">Seleccione...</option>
+              <option value="A1">A1</option><option value="A2">A2</option><option value="A3">A3</option>
+              <option value="A4">A4</option><option value="A5">A5</option>
+              <option value="B1">B1</option><option value="B2">B2</option><option value="B3">B3</option>
+              <option value="B4">B4</option><option value="B5">B5</option><option value="B6">B6</option>
+              <option value="B7">B7</option>
+              <option value="C1">C1</option><option value="C2">C2</option><option value="C3">C3</option>
+              <option value="C4">C4</option><option value="C5">C5</option><option value="C6">C6</option>
+              <option value="C7">C7</option><option value="C8">C8</option>
+              <option value="D1">D1</option><option value="D2">D2</option>
+            </select>
+          </div>
+
         </form>
       </div>
       <div class="card__footer" style="display:flex;justify-content:space-between;">
@@ -170,34 +429,120 @@
   requireAuth();
   populateUserUI();
 
-  const casoId = sessionStorage.getItem('cs_caso_id');
-  if (!casoId) window.location.href = 'caso-paso1-info-inicial.html';
-
+  if (!sessionStorage.getItem('cs_paso1')) {
+    window.location.href = 'caso-paso1-info-inicial.html';
+  }
   document.getElementById('caso-codigo-header').textContent =
     sessionStorage.getItem('cs_caso_codigo') ?? '';
 
-  document.getElementById('btn-siguiente').addEventListener('click', async () => {
+  // ── Etapa de vida ─────────────────────────────────────────
+  function calcularEtapVida(fechaNac) {
+    if (!fechaNac) return null;
+    const hoy = new Date(), nac = new Date(fechaNac);
+    let anos = hoy.getFullYear() - nac.getFullYear();
+    const m  = hoy.getMonth() - nac.getMonth();
+    if (m < 0 || (m === 0 && hoy.getDate() < nac.getDate())) anos--;
+
+    if (anos < 1)  return { label: 'Neonato (< 1 año)',      key: 'Neonato',         color: '#60a5fa' };
+    if (anos < 5)  return { label: 'Primera Infancia (1-4)', key: 'Primera Infancia', color: '#34d399' };
+    if (anos < 12) return { label: 'Infancia (5-11)',         key: 'Infancia',         color: '#34d399' };
+    if (anos < 18) return { label: 'Adolescente (12-17)',     key: 'Adolescente',      color: '#f59e0b' };
+    if (anos < 28) return { label: 'Joven (18-27)',           key: 'Joven',            color: '#a78bfa' };
+    if (anos < 60) return { label: 'Adulto (28-59)',          key: 'Adulto',           color: '#6366f1' };
+    return              { label: 'Adulto Mayor (60+)',        key: 'Adulto Mayor',     color: '#fb923c' };
+  }
+
+  document.getElementById('persona_fecha_nac').addEventListener('change', function() {
+    const etapa = calcularEtapVida(this.value);
+    const badge = document.getElementById('etapa-badge');
+    const input = document.getElementById('etapa_vida');
+    if (etapa) {
+      badge.style.background = etapa.color + '22';
+      badge.style.color      = etapa.color;
+      badge.innerHTML = `<span class="material-symbols-outlined" style="font-size:14px;">person</span> ${etapa.label}`;
+      input.value = etapa.key;
+    } else {
+      badge.innerHTML = '<span class="material-symbols-outlined" style="font-size:14px;">person</span> Ingrese fecha de nacimiento';
+      badge.style.background = 'var(--color-surface-2)';
+      badge.style.color      = 'var(--color-text-muted)';
+      input.value = '';
+    }
+  });
+
+  // ── Discapacidad toggle ────────────────────────────────────
+  document.querySelectorAll('input[name="tiene_discapacidad"]').forEach(r => {
+    r.addEventListener('change', () => {
+      const show = document.querySelector('input[name="tiene_discapacidad"]:checked')?.value === 'si';
+      document.getElementById('grupo-discapacidad').style.display = show ? '' : 'none';
+    });
+  });
+
+  document.querySelectorAll('.disc-item input').forEach(cb => {
+    cb.addEventListener('change', () => {
+      cb.closest('.disc-item').classList.toggle('checked', cb.checked);
+      const sel = [...document.querySelectorAll('#tipos-discapacidad input:checked')]
+        .map(i => i.value).join(', ');
+      document.getElementById('tipo_discapacidad').value = sel;
+    });
+  });
+
+  // ── SISBÉN toggle ─────────────────────────────────────────
+  document.querySelectorAll('input[name="tiene_sisben"]').forEach(r => {
+    r.addEventListener('change', () => {
+      const show = document.querySelector('input[name="tiene_sisben"]:checked')?.value === 'si';
+      document.getElementById('grupo-categoria-sisben').style.display = show ? '' : 'none';
+    });
+  });
+
+  // ── Guardar y continuar ───────────────────────────────────
+  document.getElementById('btn-siguiente').addEventListener('click', () => {
     const nombre = document.getElementById('persona_nombre').value.trim();
     if (!nombre) { toast.error('El nombre de la persona afectada es requerido'); return; }
 
-    const btn = document.getElementById('btn-siguiente');
-    setLoading(btn, true);
+    const tipDoc = document.getElementById('persona_tipo_doc').value;
+    if (!tipDoc) { toast.error('Seleccione el tipo de documento'); return; }
 
-    try {
-      await api.patch(`/casos/${casoId}/persona`, {
-        nombre,
-        tipo_documento: document.getElementById('persona_tipo_doc').value || null,
-        numero_documento: document.getElementById('persona_num_doc').value.trim() || null,
-        fecha_nacimiento: document.getElementById('persona_fecha_nac').value || null,
-        sexo: document.getElementById('persona_sexo').value || null,
-        genero: document.getElementById('persona_genero').value || null,
-        etnia: document.getElementById('persona_etnia').value || null,
-      });
-      window.location.href = 'caso-paso3-acudiente-agresor.html';
-    } catch (err) {
-      toast.error(err.message ?? 'Error al guardar');
-      setLoading(btn, false);
-    }
+    const fechaNac = document.getElementById('persona_fecha_nac').value;
+    if (!fechaNac) { toast.error('La fecha de nacimiento es requerida'); return; }
+
+    const tieneDisc   = document.querySelector('input[name="tiene_discapacidad"]:checked')?.value === 'si';
+    const tieneSisben = document.querySelector('input[name="tiene_sisben"]:checked')?.value === 'si';
+
+    sessionStorage.setItem('cs_paso2', JSON.stringify({
+      nombre,
+      seudonimo:                    document.getElementById('persona_seudonimo').value.trim()             || null,
+      tipo_documento:               tipDoc,
+      numero_documento:             document.getElementById('persona_num_doc').value.trim()               || null,
+      fecha_nacimiento:             fechaNac,
+      etapa_vida:                   document.getElementById('etapa_vida').value                           || null,
+      departamento_nacimiento:      document.getElementById('departamento_nacimiento').value.trim()        || null,
+      ciudad_nacimiento:            document.getElementById('ciudad_nacimiento').value.trim()              || null,
+      nacionalidad:                 document.getElementById('nacionalidad').value                          || null,
+      estado_civil:                 document.getElementById('estado_civil').value                          || null,
+      sexo:                         document.getElementById('persona_sexo').value                          || null,
+      identidad_genero:             document.getElementById('persona_genero').value                        || null,
+      especificacion_identidad_genero: document.getElementById('especificacion_identidad_genero').value.trim() || null,
+      orientacion_sexual:           document.getElementById('orientacion_sexual').value                    || null,
+      pertenencia_etnica:           document.getElementById('persona_etnia').value                         || null,
+      grupo_poblacional:            document.getElementById('grupo_poblacional').value                     || null,
+      discapacidad:                 tieneDisc,
+      tipo_discapacidad:            tieneDisc ? (document.getElementById('tipo_discapacidad').value || null) : null,
+      especificacion_discapacidad:  tieneDisc ? (document.getElementById('especificacion_discapacidad').value.trim() || null) : null,
+      patologia:                    tieneDisc ? (document.getElementById('patologia').value.trim() || null) : null,
+      ciudad_residencia:            document.getElementById('ciudad_residencia').value.trim()              || null,
+      direccion_residencia:         document.getElementById('direccion_residencia').value.trim()           || null,
+      telefono1:                    document.getElementById('persona_telefono').value.trim()               || null,
+      telefono2:                    document.getElementById('persona_telefono2').value.trim()              || null,
+      ocupacion:                    document.getElementById('ocupacion').value.trim()                      || null,
+      escolaridad:                  document.getElementById('escolaridad').value                           || null,
+      tipo_regimen_salud:           document.getElementById('tipo_regimen_salud').value                    || null,
+      eapb:                         document.getElementById('eapb').value.trim()                           || null,
+      estrato:                      document.getElementById('estrato').value                               || null,
+      sisben:                       tieneSisben,
+      categoria_sisben:             tieneSisben ? (document.getElementById('categoria_sisben').value || null) : null,
+    }));
+    sessionStorage.setItem('cs_caso_paso', '2');
+    window.location.href = 'caso-paso3-acudiente-agresor.html';
   });
 </script>
 </body>

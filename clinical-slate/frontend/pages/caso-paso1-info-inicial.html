@@ -104,6 +104,10 @@
                 <span class="material-symbols-outlined ruta-card__icon icon-filled">psychology</span>
                 <span class="ruta-card__label">Conducta Suicida</span>
               </div>
+              <div class="ruta-card ruta-discapacidad" data-ruta="discapacidad" id="ruta-discapacidad" role="radio" tabindex="0" aria-checked="false">
+                <span class="material-symbols-outlined ruta-card__icon icon-filled">accessible</span>
+                <span class="ruta-card__label">Discapacidades</span>
+              </div>
             </div>
             <input type="hidden" id="tipo_evento" name="tipo_evento" required>
             <div class="form-error" id="err-ruta" style="display:none;">Seleccione un tipo de evento</div>
@@ -111,25 +115,34 @@
 
           <div class="divider"></div>
 
-          <!-- Sector geográfico -->
           <div class="form-grid">
             <div class="form-group">
-              <label class="form-label required" for="sector_geografico">Sector Geográfico</label>
+              <label class="form-label" for="departamento">Departamento</label>
+              <input type="text" id="departamento" name="departamento" class="form-control" placeholder="Ej: Boyacá">
+            </div>
+            <div class="form-group">
+              <label class="form-label required" for="fecha_evento">Fecha del Evento</label>
+              <input type="date" id="fecha_evento" name="fecha_evento" class="form-control" max="">
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label required" for="sector_geografico">Sector Geográfico / Municipio</label>
               <select id="sector_geografico" name="sector_geografico" class="form-control" required>
-              <!-- Schema v2: valores en minúsculas -->
-              <option value="">Seleccione sector...</option>
-              <option value="norte">Norte</option>
-              <option value="sur">Sur</option>
-              <option value="oriente">Oriente</option>
-              <option value="occidente">Occidente</option>
-              <option value="centro">Centro</option>
-              <option value="rural">Rural</option>
+                <!-- Schema v2: valores en minúsculas -->
+                <option value="">Seleccione sector...</option>
+                <option value="norte">Norte</option>
+                <option value="sur">Sur</option>
+                <option value="oriente">Oriente</option>
+                <option value="occidente">Occidente</option>
+                <option value="centro">Centro</option>
+                <option value="rural">Rural</option>
               </select>
             </div>
-
             <div class="form-group">
-              <label class="form-label" for="municipio">Municipio</label>
-              <input type="text" id="municipio" name="municipio" class="form-control" placeholder="Municipio del hecho">
+              <label class="form-label" for="municipio">Ciudad / Municipio del Hecho</label>
+              <input type="text" id="municipio" name="municipio" class="form-control" placeholder="Ciudad donde ocurrió">
             </div>
           </div>
 
@@ -138,11 +151,10 @@
               <label class="form-label" for="barrio">Barrio / Vereda</label>
               <input type="text" id="barrio" name="barrio" class="form-control" placeholder="Barrio o vereda">
             </div>
-
             <div class="form-group">
-              <label class="form-label" for="fecha_evento">Fecha del Evento</label>
-              <input type="date" id="fecha_evento" name="fecha_evento" class="form-control"
-                     max="">
+              <label class="form-label" for="direccion">Dirección del Evento</label>
+              <input type="text" id="direccion" name="direccion" class="form-control"
+                     placeholder="Calle, carrera, número...">
             </div>
           </div>
 
@@ -180,17 +192,16 @@
       card.classList.add('selected');
       card.setAttribute('aria-checked', 'true');
       rutaSeleccionada = card.dataset.ruta;
-      document.getElementById('ruta_atencion').value = rutaSeleccionada;
+      document.getElementById('tipo_evento').value = rutaSeleccionada;
       document.getElementById('err-ruta').style.display = 'none';
     });
-
     card.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click(); }
     });
   });
 
-  // Submit Paso 1
-  document.getElementById('btn-siguiente').addEventListener('click', async () => {
+  // Submit Paso 1 — solo guarda en sessionStorage, NO llama a la API
+  document.getElementById('btn-siguiente').addEventListener('click', () => {
     if (!rutaSeleccionada) {
       document.getElementById('err-ruta').style.display = 'block';
       return;
@@ -201,45 +212,30 @@
       toast.error('Seleccione un sector geográfico');
       return;
     }
-
-    const btn = document.getElementById('btn-siguiente');
-    setLoading(btn, true);
-
-    try {
-      const body = {
-        tipo_evento:       rutaSeleccionada,  // schema v2: minúsculas
-        sector_caso:        sector,
-        municipio:          document.getElementById('municipio').value.trim() || null,
-        barrio:             document.getElementById('barrio').value.trim() || null,
-        fecha_evento:       document.getElementById('fecha_evento').value || null,
-      };
-
-      const result = await api.post('/casos', body);
-      sessionStorage.setItem('cs_caso_id', result.id);
-      sessionStorage.setItem('cs_caso_codigo', result.codigo);
-      sessionStorage.setItem('cs_caso_ruta', rutaSeleccionada);
-      sessionStorage.setItem('cs_caso_paso', '1');
-
-      // Actualizar campo oculto con el nombre correcto
-      sessionStorage.setItem('cs_caso_paso', '1');
-      toast.success(`Caso ${result.codigo ?? result.codigo_caso} iniciado`);
-      setTimeout(() => {
-        window.location.href = 'caso-paso2-persona-afectada.html';
-      }, 800);
-    } catch (err) {
-      toast.error(err.message ?? 'Error al crear el caso');
-      setLoading(btn, false);
+    const fechaEvento = document.getElementById('fecha_evento').value;
+    if (!fechaEvento) {
+      toast.error('Ingrese la fecha del evento');
+      document.getElementById('fecha_evento').focus();
+      return;
     }
-  });
 
-  // Mapear el click del card al campo oculto correcto
-  document.querySelectorAll('.ruta-card').forEach(card => {
-    card.addEventListener('click', () => {
-      const hiddenInput = document.getElementById('tipo_evento') ||
-                          document.getElementById('ruta_atencion');
-      if (hiddenInput) hiddenInput.value = card.dataset.ruta;
-    });
+    // Guardar en sessionStorage (sin crear caso en BD aún)
+    sessionStorage.setItem('cs_paso1', JSON.stringify({
+      tipo_evento:  rutaSeleccionada,
+      sector_caso:  sector,
+      departamento: document.getElementById('departamento').value.trim() || null,
+      municipio:    document.getElementById('municipio').value.trim()    || null,
+      barrio:       document.getElementById('barrio').value.trim()       || null,
+      direccion:    document.getElementById('direccion').value.trim()    || null,
+      fecha_evento: fechaEvento,
+    }));
+    sessionStorage.setItem('cs_caso_ruta', rutaSeleccionada);
+    sessionStorage.setItem('cs_caso_paso', '1');
+
+    window.location.href = 'caso-paso2-persona-afectada.html';
   });
 </script>
 </body>
 </html>
+
+

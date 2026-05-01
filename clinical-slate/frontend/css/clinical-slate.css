@@ -25,6 +25,7 @@
   --color-violencia:   #c0392b;
   --color-sustancias:  #8e44ad;
   --color-suicidio:    #e67e22;
+  --color-discapacidad: #0d9488;
 
   /* Superficie */
   --color-bg:          #0f1923;
@@ -721,7 +722,7 @@ select.form-control {
 /* ─── SECCIÓN RUTA DE ATENCIÓN ───────────────────────────────────────────── */
 .ruta-cards {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 12px;
   margin-bottom: 4px;
 }
@@ -746,9 +747,10 @@ select.form-control {
 .ruta-card__icon { font-size: 28px; }
 .ruta-card__label { font-size: 0.8rem; font-weight: 600; }
 
-.ruta-violencia .ruta-card__icon  { color: var(--color-violencia);  }
-.ruta-sustancias .ruta-card__icon { color: var(--color-sustancias); }
-.ruta-suicidio .ruta-card__icon   { color: var(--color-suicidio);   }
+.ruta-violencia .ruta-card__icon    { color: var(--color-violencia);    }
+.ruta-sustancias .ruta-card__icon   { color: var(--color-sustancias);   }
+.ruta-suicidio .ruta-card__icon     { color: var(--color-suicidio);     }
+.ruta-discapacidad .ruta-card__icon { color: var(--color-discapacidad); }
 
 /* ─── NOTIFICACIÓN RESULTADO ─────────────────────────────────────────────── */
 .notif-result-list { display: flex; flex-direction: column; gap: 8px; }

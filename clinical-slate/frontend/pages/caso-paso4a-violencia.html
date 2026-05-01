@@ -40,20 +40,99 @@
       </div>
       <div class="card__body">
         <form id="form-4a" novalidate>
+
+          <!-- ── Grupo de atención (ruta específica) ─────── -->
           <div class="form-group">
-            <label class="form-label required">Tipo(s) de Violencia</label>
-            <div class="tipo-violencia-grid" id="tipos-violencia">
-              <label class="tipo-violencia-item"><input type="checkbox" value="FISICA"> Violencia Física</label>
-              <label class="tipo-violencia-item"><input type="checkbox" value="PSICOLOGICA"> Violencia Psicológica</label>
-              <label class="tipo-violencia-item"><input type="checkbox" value="SEXUAL"> Violencia Sexual</label>
-              <label class="tipo-violencia-item"><input type="checkbox" value="ECONOMICA"> Violencia Económica</label>
-              <label class="tipo-violencia-item"><input type="checkbox" value="NEGLIGENCIA"> Negligencia / Abandono</label>
-              <label class="tipo-violencia-item"><input type="checkbox" value="OTRAS"> Otras</label>
-            </div>
-            <div class="form-error" id="err-tipos" style="display:none;">Seleccione al menos un tipo de violencia</div>
+            <label class="form-label required" for="grupo_atencion">Grupo / Ruta de Atención</label>
+            <select id="grupo_atencion" class="form-control" required>
+              <option value="">Seleccione el grupo afectado...</option>
+              <optgroup label="Mujeres">
+                <option value="mujeres_familiar">Mujer — Contexto Familiar / Convivencial</option>
+                <option value="mujeres_no_familiar">Mujer — Contexto No Familiar / Comunitario</option>
+              </optgroup>
+              <optgroup label="Niños, Niñas y Adolescentes (NNA)">
+                <option value="nna_familiar">NNA — Contexto Familiar</option>
+                <option value="nna_no_familiar">NNA — Contexto No Familiar</option>
+              </optgroup>
+              <optgroup label="Población Diversa LGBTIQ+">
+                <option value="lgbtiq_familiar">Población Diversa — Contexto Familiar</option>
+                <option value="lgbtiq_no_familiar">Población Diversa — Contexto No Familiar</option>
+              </optgroup>
+              <optgroup label="Otros">
+                <option value="adulto_familiar">Adulto (otro) — Contexto Familiar</option>
+                <option value="adulto_no_familiar">Adulto (otro) — Contexto No Familiar</option>
+              </optgroup>
+            </select>
+            <div class="form-error" id="err-grupo" style="display:none;">Seleccione el grupo de atención</div>
           </div>
 
           <div class="divider"></div>
+
+          <!-- ── Tipo(s) de Violencia ───────────────────── -->
+          <div class="form-group">
+            <label class="form-label required">Tipo(s) de Violencia</label>
+            <div class="tipo-violencia-grid" id="tipos-violencia">
+              <label class="tipo-violencia-item"><input type="checkbox" value="Física"> Violencia Física</label>
+              <label class="tipo-violencia-item"><input type="checkbox" value="Psicológica"> Violencia Psicológica / Verbal</label>
+              <label class="tipo-violencia-item"><input type="checkbox" value="Sexual"> Violencia Sexual</label>
+              <label class="tipo-violencia-item"><input type="checkbox" value="Económica"> Violencia Económica / Patrimonial</label>
+              <label class="tipo-violencia-item"><input type="checkbox" value="Negligencia"> Negligencia / Abandono</label>
+              <label class="tipo-violencia-item"><input type="checkbox" value="Vicaria"> Violencia Vicaria</label>
+              <label class="tipo-violencia-item"><input type="checkbox" value="AcosoSexualLaboral"> Acoso Sexual Laboral</label>
+              <label class="tipo-violencia-item"><input type="checkbox" value="AcosoLaboral"> Acoso Laboral</label>
+            </div>
+            <div class="form-error" id="err-tipos" style="display:none;">Seleccione al menos un tipo</div>
+          </div>
+
+          <!-- Sector laboral (solo visible con acoso laboral) -->
+          <div class="form-group" id="grupo-sector-laboral" style="display:none;">
+            <label class="form-label" for="sector_laboral">Sector Laboral del Agresor</label>
+            <select id="sector_laboral" class="form-control">
+              <option value="">Seleccione...</option>
+              <option value="publico">Público (Comité Interno / Procuraduría)</option>
+              <option value="privado">Privado (Ministerio de Trabajo)</option>
+            </select>
+          </div>
+
+          <!-- Tipo de amenaza para LGBTIQ+ -->
+          <div class="form-group" id="grupo-amenaza-lgbtiq" style="display:none;">
+            <label class="form-label" for="tipo_amenaza">Tipo de Amenaza (solo Pob. Diversa no familiar)</label>
+            <select id="tipo_amenaza" class="form-control">
+              <option value="">Seleccione...</option>
+              <option value="no_condicionada">Amenaza no condicionada (no atenta contra la vida)</option>
+              <option value="condicionada">Amenaza condicionada (atenta contra la vida)</option>
+            </select>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="ambito_hecho">Ámbito del Hecho</label>
+              <select id="ambito_hecho" class="form-control">
+                <option value="">Seleccione...</option>
+                <option value="Intrafamiliar">Intrafamiliar</option>
+                <option value="Pareja íntima">Pareja íntima / expareja</option>
+                <option value="Comunitario">Comunitario</option>
+                <option value="Institucional">Institucional</option>
+                <option value="Laboral">Laboral</option>
+                <option value="Otro">Otro</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="mecanismo_agresion">Mecanismo de Agresión</label>
+              <select id="mecanismo_agresion" class="form-control">
+                <option value="">Seleccione...</option>
+                <option value="Contundente">Objeto contundente</option>
+                <option value="Cortopunzante">Objeto cortopunzante</option>
+                <option value="Arma de fuego">Arma de fuego</option>
+                <option value="Sustancia química">Sustancia química</option>
+                <option value="Cuerpo">Cuerpo (puños, patadas)</option>
+                <option value="Verbal/Psicológico">Verbal / Psicológico</option>
+                <option value="Otro">Otro</option>
+              </select>
+            </div>
+          </div>
 
           <div class="form-group">
             <label class="form-label" for="lugar_hecho">Lugar del Hecho</label>
@@ -64,12 +143,8 @@
             <div class="form-group">
               <label class="form-label">¿Hay Denuncia Penal?</label>
               <div class="flex gap-3" style="margin-top:8px;">
-                <label class="flex gap-2" style="cursor:pointer;">
-                  <input type="radio" name="hay_denuncia" value="si"> Sí
-                </label>
-                <label class="flex gap-2" style="cursor:pointer;">
-                  <input type="radio" name="hay_denuncia" value="no"> No
-                </label>
+                <label class="flex gap-2" style="cursor:pointer;"><input type="radio" name="hay_denuncia" value="si"> Sí</label>
+                <label class="flex gap-2" style="cursor:pointer;"><input type="radio" name="hay_denuncia" value="no"> No</label>
               </div>
             </div>
             <div class="form-group" id="grupo-num-denuncia" style="display:none;">
@@ -94,18 +169,27 @@
 <script src="../js/utils.js"></script>
 <script>
   requireAuth(); populateUserUI();
-  const casoId = sessionStorage.getItem('cs_caso_id');
-  if (!casoId) window.location.href = 'caso-paso1-info-inicial.html';
+  if (!sessionStorage.getItem('cs_paso3')) window.location.href = 'caso-paso3-acudiente-agresor.html';
   document.getElementById('caso-codigo').textContent = sessionStorage.getItem('cs_caso_codigo') ?? '';
 
-  // Estilos de checkboxes
+  // ── Estilos de checkboxes ─────────────────────────────────
   document.querySelectorAll('.tipo-violencia-item input').forEach(cb => {
     cb.addEventListener('change', () => {
       cb.closest('.tipo-violencia-item').classList.toggle('checked', cb.checked);
+      // Mostrar campo sector laboral solo si hay acoso laboral
+      const tipos = [...document.querySelectorAll('#tipos-violencia input:checked')].map(i => i.value);
+      const tieneAcoso = tipos.some(t => t === 'AcosoSexualLaboral' || t === 'AcosoLaboral');
+      document.getElementById('grupo-sector-laboral').style.display = tieneAcoso ? '' : 'none';
     });
   });
 
-  // Toggle número denuncia
+  // ── Toggle tipo amenaza LGBTIQ+ ───────────────────────────
+  document.getElementById('grupo_atencion').addEventListener('change', function() {
+    const esLgbtiqNoFam = this.value === 'lgbtiq_no_familiar';
+    document.getElementById('grupo-amenaza-lgbtiq').style.display = esLgbtiqNoFam ? '' : 'none';
+  });
+
+  // ── Toggle número denuncia ────────────────────────────────
   document.querySelectorAll('input[name="hay_denuncia"]').forEach(r => {
     r.addEventListener('change', () => {
       document.getElementById('grupo-num-denuncia').style.display =
@@ -114,19 +198,52 @@
   });
 
   document.getElementById('btn-finalizar').addEventListener('click', async () => {
+    const grupo = document.getElementById('grupo_atencion').value;
+    if (!grupo) {
+      document.getElementById('err-grupo').style.display = 'block';
+      document.getElementById('grupo_atencion').focus();
+      return;
+    }
+
     const tipos = [...document.querySelectorAll('#tipos-violencia input:checked')].map(i => i.value);
     if (!tipos.length) { document.getElementById('err-tipos').style.display = 'block'; return; }
 
     const btn = document.getElementById('btn-finalizar');
     setLoading(btn, true);
+
     try {
-      await api.patch(`/casos/${casoId}/violencia`, {
-        tipo_violencia: tipos,
-        lugar_hecho:    document.getElementById('lugar_hecho').value.trim() || null,
-        hay_denuncia:   document.querySelector('input[name="hay_denuncia"]:checked')?.value === 'si',
-        num_denuncia:   document.getElementById('num_denuncia').value.trim() || null,
-      });
-      await api.patch(`/casos/${casoId}/finalizar`, {});
+      const paso1 = JSON.parse(sessionStorage.getItem('cs_paso1') || '{}');
+      const paso2 = JSON.parse(sessionStorage.getItem('cs_paso2') || '{}');
+      const paso3 = JSON.parse(sessionStorage.getItem('cs_paso3') || '{}');
+
+      const ruta_detalles = {
+        grupo_atencion:  grupo,
+        tipos_violencia: tipos.join(', '),
+        ambito_hecho:    document.getElementById('ambito_hecho').value.trim()       || null,
+        mecanismo:       document.getElementById('mecanismo_agresion').value.trim() || null,
+        lugar_hecho:     document.getElementById('lugar_hecho').value.trim()        || null,
+        hay_denuncia:    document.querySelector('input[name="hay_denuncia"]:checked')?.value === 'si',
+        num_denuncia:    document.getElementById('num_denuncia').value.trim()       || null,
+        sector_laboral:  document.getElementById('sector_laboral').value            || null,
+        tipo_amenaza:    document.getElementById('tipo_amenaza').value              || null,
+      };
+
+      const payload = {
+        ...paso1,
+        persona:       paso2,
+        acudiente:     paso3.acudiente ?? null,
+        agresor:       paso3.agresor ?? null,
+        ruta_detalles,
+      };
+
+      const result = await api.post('/casos/finalizar', payload);
+
+      sessionStorage.setItem('cs_caso_id',         result.id);
+      sessionStorage.setItem('cs_caso_codigo',      result.codigo ?? '');
+      sessionStorage.setItem('cs_caso_notif',       JSON.stringify(result.entidades_notificadas ?? []));
+      sessionStorage.setItem('cs_caso_ruta_label',  result.label_ruta ?? '');
+      sessionStorage.setItem('cs_caso_paso', '4');
+
       window.location.href = 'caso-notificaciones-resultado.html';
     } catch (err) {
       toast.error(err.message ?? 'Error al finalizar el caso');

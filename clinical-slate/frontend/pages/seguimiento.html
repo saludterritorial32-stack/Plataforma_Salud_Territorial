@@ -3,28 +3,96 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Seguimiento — Clinical Slate</title>
+  <title>Seguimiento de Casos — Clinical Slate</title>
+  <meta name="description" content="Módulo de seguimiento de casos clínicos — Clinical Slate">
   <link rel="stylesheet" href="../css/clinical-slate.css">
   <script>window.API_BASE_URL = 'http://localhost:3000/api';</script>
+  <style>
+    /* Timeline */
+    .timeline { padding: 8px 20px 4px; }
+    .tl-item {
+      display: flex; gap: 14px;
+      padding: 14px 0;
+      border-left: 2px solid var(--color-border);
+      margin-left: 12px; padding-left: 16px;
+      position: relative;
+    }
+    .tl-item::before {
+      content: ''; position: absolute; left: -7px; top: 18px;
+      width: 12px; height: 12px; border-radius: 50%;
+      background: var(--color-primary-400);
+      border: 2px solid var(--color-bg);
+      transition: transform .2s;
+    }
+    .tl-item:hover::before { transform: scale(1.3); }
+    .tl-icon {
+      width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+      display: grid; place-items: center;
+      background: rgba(99,102,241,0.12); color: var(--color-primary-400);
+    }
+    .tl-icon .material-symbols-outlined { font-size: 18px; }
+
+    /* Info card fields */
+    .caso-field { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+    .caso-field .lbl { font-size: .7rem; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .04em; }
+    .caso-field .val { font-size: .875rem; }
+  </style>
 </head>
 <body>
 <div class="app-layout">
-  <aside class="sidebar">
-    <div class="sidebar__brand"><div class="sidebar__logo"><span class="material-symbols-outlined icon-filled">local_hospital</span></div><div><div class="sidebar__title">Clinical Slate</div><div class="sidebar__subtitle">Secretaría de Salud</div></div></div>
-    <nav class="sidebar__nav"><div class="nav-section"><a href="dashboard.html" class="nav-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a><a href="consultar-casos.html" class="nav-item"><span class="material-symbols-outlined">folder_open</span>Casos</a><a href="notificaciones.html" class="nav-item"><span class="material-symbols-outlined">notifications</span>Notificaciones</a><a href="seguimiento.html" class="nav-item active"><span class="material-symbols-outlined">timeline</span>Seguimiento</a><a href="atencion-salud.html" class="nav-item"><span class="material-symbols-outlined">medical_services</span>Atención</a><a href="reportes.html" class="nav-item"><span class="material-symbols-outlined">bar_chart</span>Reportes</a></div></nav>
-    <div class="sidebar__footer"><div class="user-card"><div class="user-avatar"><span class="material-symbols-outlined">person</span></div><div class="user-info"><div class="user-info__name" data-user-nombre>—</div><div class="user-info__entity" data-user-entidad></div></div><button class="btn btn-ghost btn-sm" onclick="logout()"><span class="material-symbols-outlined" style="font-size:18px;">logout</span></button></div></div>
-  </aside>
-  <header class="topbar"><div class="topbar__title">Seguimiento de Casos</div></header>
 
-  <main class="main-content" style="display:grid; grid-template-columns:320px 1fr; gap:16px; align-items:start;">
-    <!-- Panel izquierdo: buscar caso -->
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar__brand">
+      <div class="sidebar__logo"><span class="material-symbols-outlined icon-filled">local_hospital</span></div>
+      <div><div class="sidebar__title">Secretaría de Salud</div><div class="sidebar__subtitle">Clinical Slate</div></div>
+    </div>
+    <nav class="sidebar__nav">
+      <div class="nav-section">
+        <a href="dashboard.html"           class="nav-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
+        <a href="consultar-casos.html"     class="nav-item"><span class="material-symbols-outlined">folder_open</span>Casos</a>
+        <a href="notificaciones.html"      class="nav-item"><span class="material-symbols-outlined">notifications</span>Notificaciones</a>
+        <a href="seguimiento.html"         class="nav-item active"><span class="material-symbols-outlined">timeline</span>Seguimiento</a>
+        <a href="atencion-salud.html"      class="nav-item"><span class="material-symbols-outlined">medical_services</span>Atención</a>
+        <a href="reportes.html"            class="nav-item"><span class="material-symbols-outlined">bar_chart</span>Reportes</a>
+      </div>
+    </nav>
+    <div class="sidebar__footer">
+      <div class="user-card">
+        <div class="user-avatar"><span class="material-symbols-outlined">person</span></div>
+        <div class="user-info">
+          <div class="user-info__name" data-user-nombre>—</div>
+          <div class="user-info__entity" data-user-entidad></div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="logout()" style="padding:4px;">
+          <span class="material-symbols-outlined" style="font-size:18px;">logout</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar__title">Seguimiento de Casos</div>
+    <div class="topbar__actions">
+      <button class="btn btn-ghost btn-sm" id="btn-refresh" title="Actualizar" style="display:none;">
+        <span class="material-symbols-outlined">refresh</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- CONTENIDO -->
+  <main class="main-content" style="display:grid; grid-template-columns:300px 1fr; gap:16px; align-items:start;">
+
+    <!-- Panel izquierdo -->
     <div>
+      <!-- Búsqueda -->
       <div class="card" style="margin-bottom:16px;">
         <div class="card__header"><h3 class="card__title"><span class="material-symbols-outlined">search</span>Buscar Caso</h3></div>
         <div class="card__body">
           <div class="form-group">
             <label class="form-label" for="caso-id-input">ID o Código del Caso</label>
-            <input type="text" id="caso-id-input" class="form-control" placeholder="CS-2025-00001">
+            <input type="text" id="caso-id-input" class="form-control" placeholder="CASO-2026-00001">
           </div>
           <button class="btn btn-primary w-full" id="btn-buscar-caso">
             <span class="material-symbols-outlined">search</span> Buscar
@@ -32,31 +100,50 @@
         </div>
       </div>
 
-      <!-- Info del caso -->
+      <!-- Info del caso (oculto hasta búsqueda) -->
       <div class="card" id="caso-info-card" style="display:none;">
-        <div class="card__header"><h3 class="card__title"><span class="material-symbols-outlined">info</span>Caso</h3></div>
+        <div class="card__header">
+          <h3 class="card__title"><span class="material-symbols-outlined">info</span>Datos del Caso</h3>
+        </div>
         <div class="card__body" id="caso-info-content"></div>
+        <div class="card__footer" style="display:flex; gap:6px;">
+          <a id="link-atencion" href="#" class="btn btn-ghost btn-sm" style="flex:1;">
+            <span class="material-symbols-outlined">medical_services</span> Atención
+          </a>
+          <a id="link-editar" href="consultar-casos.html" class="btn btn-ghost btn-sm" style="flex:1;">
+            <span class="material-symbols-outlined">edit</span> Gestionar
+          </a>
+        </div>
       </div>
     </div>
 
-    <!-- Panel derecho: historial + nueva entrada -->
+    <!-- Panel derecho -->
     <div>
+      <!-- Timeline de seguimiento -->
       <div class="card" style="margin-bottom:16px;">
         <div class="card__header">
           <h2 class="card__title"><span class="material-symbols-outlined">timeline</span>Historial de Seguimiento</h2>
+          <span class="text-xs text-muted" id="seg-total"></span>
         </div>
         <div id="seguimiento-lista">
-          <div class="empty-state" style="padding:32px;"><span class="material-symbols-outlined">search</span><div class="empty-state__title">Busque un caso</div></div>
+          <div class="empty-state" style="padding:40px;">
+            <span class="material-symbols-outlined">search</span>
+            <div class="empty-state__title">Busque un caso</div>
+            <div class="empty-state__desc">Ingrese el código o ID del caso para ver su historial de seguimiento.</div>
+          </div>
         </div>
       </div>
 
+      <!-- Formulario nueva entrada (oculto hasta búsqueda) -->
       <div class="card" id="nueva-entrada-card" style="display:none;">
-        <div class="card__header"><h3 class="card__title"><span class="material-symbols-outlined">add</span>Nueva Entrada de Seguimiento</h3></div>
+        <div class="card__header">
+          <h3 class="card__title"><span class="material-symbols-outlined">add_circle</span>Nueva Entrada de Seguimiento</h3>
+        </div>
         <div class="card__body">
           <form id="form-seguimiento">
             <div class="form-grid">
               <div class="form-group">
-                <label class="form-label required" for="tipo_seguimiento">Tipo de Seguimiento</label>
+                <label class="form-label required" for="tipo_seguimiento">Tipo de Actividad</label>
                 <select id="tipo_seguimiento" class="form-control" required>
                   <option value="">Seleccione...</option>
                   <option value="Llamada telefónica">Llamada telefónica</option>
@@ -68,22 +155,24 @@
                 </select>
               </div>
               <div class="form-group">
-                <label class="form-label" for="nuevo_estado">Actualizar Estado del Caso</label>
+                <label class="form-label" for="nuevo_estado">Cambiar Estado del Caso</label>
                 <select id="nuevo_estado" class="form-control">
                   <option value="">Sin cambio</option>
-                  <option value="EN_PROCESO">En Proceso</option>
-                  <option value="CERRADO">Cerrado</option>
+                  <option value="en_proceso">En Proceso</option>
+                  <option value="cerrado">Cerrado</option>
                 </select>
               </div>
             </div>
             <div class="form-group">
-              <label class="form-label required" for="descripcion_seg">Descripción</label>
-              <textarea id="descripcion_seg" class="form-control" rows="3" placeholder="Describa la actividad de seguimiento..." required></textarea>
+              <label class="form-label required" for="descripcion_seg">Descripción de la Actividad</label>
+              <textarea id="descripcion_seg" class="form-control" rows="3"
+                        placeholder="Describa detalladamente la actividad de seguimiento realizada..." required></textarea>
             </div>
             <div class="form-grid">
               <div class="form-group">
-                <label class="form-label" for="resultado_seg">Resultado</label>
-                <input type="text" id="resultado_seg" class="form-control" placeholder="Resultado del seguimiento">
+                <label class="form-label" for="resultado_seg">Resultado / Conclusión</label>
+                <input type="text" id="resultado_seg" class="form-control"
+                       placeholder="Ej: Familia contactada exitosamente">
               </div>
               <div class="form-group">
                 <label class="form-label" for="proxima_cita">Próxima Cita</label>
@@ -104,72 +193,157 @@
 <script src="../js/auth.js"></script>
 <script src="../js/utils.js"></script>
 <script>
-  requireAuth(); populateUserUI();
+  requireAuth();
+  populateUserUI();
+
   let casoActualId = null;
 
-  // Soporte para abrir desde URL param
+  const TIPO_ICONS = {
+    'Llamada telefónica':     'phone',
+    'Visita domiciliaria':    'home',
+    'Consulta institucional': 'business',
+    'Reunión interinstitucional': 'groups',
+    'Revisión documental':    'description',
+    'Otro':                   'more_horiz',
+  };
+
+  // Soporta abrir desde URL param (?caso=123 o ?caso=CASO-2026-...)
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.get('caso')) {
     document.getElementById('caso-id-input').value = urlParams.get('caso');
-    setTimeout(buscarCaso, 500);
+    setTimeout(buscarCaso, 400);
   }
 
   async function buscarCaso() {
     const input = document.getElementById('caso-id-input').value.trim();
     if (!input) return;
+
+    const btn = document.getElementById('btn-buscar-caso');
+    setLoading(btn, true);
     try {
-      const caso = await api.get(`/casos/${input}`);
+      // Intentar buscar por código (string) o por id (número)
+      let caso;
+      if (isNaN(parseInt(input))) {
+        // Buscar por código: traer lista filtrada
+        const data = await api.get('/casos', { busqueda: input, limit: 1 });
+        caso = data.data?.[0];
+        if (!caso) throw new Error('Caso no encontrado');
+      } else {
+        caso = await api.get(`/casos/${input}`);
+      }
+
       casoActualId = caso.id;
 
-      document.getElementById('caso-info-card').style.display = '';
+      // Detectar ruta del nombre
+      const nombre = (caso.nombre ?? '').toLowerCase();
+      let rutaLabel = 'General';
+      if (nombre.includes('violencia'))  rutaLabel = 'Violencia';
+      if (nombre.includes('sustancias')) rutaLabel = 'Sustancias Psicoactivas';
+      if (nombre.includes('suicida') || nombre.includes('suicidio')) rutaLabel = 'Conducta Suicida';
+
+      // Inyectar info del caso
       document.getElementById('caso-info-content').innerHTML = `
-        <div class="form-group" style="margin-bottom:8px;">
-          <span class="text-xs text-muted">Código</span>
-          <div class="font-semibold" style="font-family:var(--font-mono);">${escapeHtml(caso.codigo_caso)}</div>
+        <div class="caso-field">
+          <span class="lbl">Código</span>
+          <span class="val" style="font-family:var(--font-mono); font-weight:700;">${escapeHtml(caso.codigo ?? '—')}</span>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          ${badgeRuta(caso.ruta_atencion)} ${badgeEstado(caso.estado)}
+        <div class="caso-field">
+          <span class="lbl">Ruta de Atención</span>
+          <span class="val">${escapeHtml(rutaLabel)}</span>
         </div>
-        <div class="text-xs text-muted" style="margin-top:8px;">Sector: ${caso.sector_geografico}</div>
-      `;
+        <div class="caso-field">
+          <span class="lbl">Persona Afectada</span>
+          <span class="val">${escapeHtml(caso.persona_nombre ?? '—')}</span>
+        </div>
+        <div class="caso-field">
+          <span class="lbl">Municipio</span>
+          <span class="val">${escapeHtml(caso.ciudad ?? '—')}</span>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:4px;">
+          ${badgeEstadoCaso(caso.estado)}
+        </div>`;
+
+      document.getElementById('caso-info-card').style.display = '';
       document.getElementById('nueva-entrada-card').style.display = '';
+      document.getElementById('btn-refresh').style.display = '';
+      document.getElementById('link-atencion').href = `atencion-salud.html?caso=${caso.id}`;
+
       await loadSeguimiento(caso.id);
     } catch (err) {
-      toast.error('Caso no encontrado: ' + err.message);
+      toast.error(err.message ?? 'Caso no encontrado');
+    } finally {
+      setLoading(btn, false, '<span class="material-symbols-outlined">search</span> Buscar');
     }
   }
 
   async function loadSeguimiento(casoId) {
     const lista = document.getElementById('seguimiento-lista');
+    lista.innerHTML = `<div class="empty-state" style="padding:32px;">
+      <span class="material-symbols-outlined">hourglass_empty</span>
+      <div class="empty-state__title">Cargando...</div>
+    </div>`;
+
     try {
-      const data = await api.get(`/seguimiento/${casoId}`);
+      const data  = await api.get(`/seguimiento/${casoId}`);
       const items = data.data ?? [];
+      document.getElementById('seg-total').textContent =
+        items.length ? `${items.length} entrada${items.length !== 1 ? 's' : ''}` : '';
+
       if (!items.length) {
-        lista.innerHTML = `<div class="empty-state" style="padding:32px;"><span class="material-symbols-outlined">history</span><div class="empty-state__title">Sin entradas de seguimiento</div></div>`;
+        lista.innerHTML = `<div class="empty-state" style="padding:40px;">
+          <span class="material-symbols-outlined">history</span>
+          <div class="empty-state__title">Sin seguimientos registrados</div>
+          <div class="empty-state__desc">Sea el primero en agregar una entrada de seguimiento para este caso.</div>
+        </div>`;
         return;
       }
-      lista.innerHTML = `<div style="padding:4px 0;">` + items.map(s => `
-        <div style="padding:14px 20px; border-top:1px solid var(--color-border); display:flex; gap:12px;">
-          <div style="width:8px;height:8px;border-radius:50%;background:var(--color-primary-400);margin-top:6px;flex-shrink:0;"></div>
-          <div style="flex:1">
-            <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
-              <span class="font-semibold text-sm">${escapeHtml(s.tipo_seguimiento)}</span>
-              <span class="text-xs text-muted">${formatDate(s.fecha)}</span>
+
+      lista.innerHTML = `<div class="timeline">` + items.map(s => {
+        const icon = TIPO_ICONS[s.tipo_seguimiento] ?? 'event_note';
+        return `
+          <div class="tl-item">
+            <div class="tl-icon">
+              <span class="material-symbols-outlined">${icon}</span>
             </div>
-            <p class="text-sm" style="margin-bottom:4px;">${escapeHtml(s.descripcion)}</p>
-            ${s.resultado ? `<div class="text-xs text-muted">Resultado: ${escapeHtml(s.resultado)}</div>` : ''}
-            ${s.proxima_cita ? `<div class="text-xs" style="color:var(--color-primary-300);">Próxima cita: ${formatDate(s.proxima_cita)}</div>` : ''}
-            <div class="text-xs text-muted" style="margin-top:4px;">Por: ${escapeHtml(s.registrado_por)}</div>
-          </div>
-        </div>
-      `).join('') + '</div>';
+            <div style="flex:1; min-width:0;">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:4px;">
+                <span class="font-semibold text-sm">${escapeHtml(s.tipo_seguimiento)}</span>
+                <span class="text-xs text-muted" style="white-space:nowrap;">${timeAgo(s.created_at)}</span>
+              </div>
+              <p class="text-sm" style="margin-bottom:6px; color:var(--color-text-secondary);">
+                ${escapeHtml(s.descripcion)}
+              </p>
+              ${s.resultado ? `
+                <div class="text-xs" style="margin-bottom:4px;">
+                  <span class="material-symbols-outlined" style="font-size:13px; vertical-align:middle; color:var(--color-success);">check</span>
+                  <span style="color:var(--color-text-muted);">${escapeHtml(s.resultado)}</span>
+                </div>` : ''}
+              ${s.proxima_cita ? `
+                <div class="text-xs" style="margin-bottom:4px;">
+                  <span class="material-symbols-outlined" style="font-size:13px; vertical-align:middle; color:var(--color-primary-400);">calendar_today</span>
+                  <span style="color:var(--color-primary-400);">Próxima cita: ${formatDate(s.proxima_cita)}</span>
+                </div>` : ''}
+              <div class="text-xs text-muted" style="margin-top:4px;">
+                <span class="material-symbols-outlined" style="font-size:13px; vertical-align:middle;">person</span>
+                ${escapeHtml(s.registrado_por ?? '—')} · ${new Date(s.created_at).toLocaleString('es-CO')}
+              </div>
+            </div>
+          </div>`;
+      }).join('') + `</div>`;
     } catch (err) {
-      lista.innerHTML = `<div class="empty-state"><div class="empty-state__title">Error: ${escapeHtml(err.message)}</div></div>`;
+      lista.innerHTML = `<div class="empty-state">
+        <div class="empty-state__title" style="color:var(--color-error);">Error: ${escapeHtml(err.message)}</div>
+      </div>`;
     }
   }
 
   document.getElementById('btn-buscar-caso').addEventListener('click', buscarCaso);
-  document.getElementById('caso-id-input').addEventListener('keydown', e => { if (e.key === 'Enter') buscarCaso(); });
+  document.getElementById('caso-id-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') buscarCaso();
+  });
+  document.getElementById('btn-refresh').addEventListener('click', () => {
+    if (casoActualId) loadSeguimiento(casoActualId);
+  });
 
   document.getElementById('btn-guardar-seg').addEventListener('click', async () => {
     if (!casoActualId) return;
@@ -181,18 +355,19 @@
     setLoading(btn, true);
     try {
       await api.post(`/seguimiento/${casoActualId}`, {
-        tipo_seguimiento: tipo, descripcion: desc,
-        resultado:    document.getElementById('resultado_seg').value.trim() || null,
-        proxima_cita: document.getElementById('proxima_cita').value || null,
-        nuevo_estado: document.getElementById('nuevo_estado').value || null,
+        tipo_seguimiento: tipo,
+        descripcion:      desc,
+        resultado:    document.getElementById('resultado_seg').value.trim()    || null,
+        proxima_cita: document.getElementById('proxima_cita').value            || null,
+        nuevo_estado: document.getElementById('nuevo_estado').value            || null,
       });
-      toast.success('Seguimiento registrado');
+      toast.success('Seguimiento registrado exitosamente');
       document.getElementById('form-seguimiento').reset();
-      setLoading(btn, false);
       await loadSeguimiento(casoActualId);
     } catch (err) {
-      toast.error(err.message);
-      setLoading(btn, false);
+      toast.error(err.message ?? 'Error al guardar el seguimiento');
+    } finally {
+      setLoading(btn, false, '<span class="material-symbols-outlined">save</span> Guardar Seguimiento');
     }
   });
 </script>

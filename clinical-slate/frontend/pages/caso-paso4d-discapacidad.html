@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nuevo Caso — Paso 4D — Clinical Slate</title>
+  <link rel="stylesheet" href="../css/clinical-slate.css">
+  <script>window.API_BASE_URL = 'http://localhost:3000/api';</script>
+  <style>
+    .eps-card {
+      display: flex; align-items: center; gap: 12px;
+      background: rgba(13,148,136,.12);
+      border: 1px solid rgba(13,148,136,.35);
+      border-radius: var(--radius-md); padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .eps-card .material-symbols-outlined { color: var(--color-discapacidad); font-size: 28px; }
+    .eps-card p { margin: 0; font-size: 0.875rem; color: var(--color-text-secondary); }
+    .eps-card strong { color: var(--color-discapacidad); }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar__brand">
+      <div class="sidebar__logo"><span class="material-symbols-outlined icon-filled">local_hospital</span></div>
+      <div><div class="sidebar__title">Clinical Slate</div><div class="sidebar__subtitle">Secretaría de Salud</div></div>
+    </div>
+    <nav class="sidebar__nav">
+      <div class="nav-section">
+        <a href="dashboard.html"               class="nav-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
+        <a href="consultar-casos.html"         class="nav-item"><span class="material-symbols-outlined">folder_open</span>Casos</a>
+        <a href="notificaciones.html"          class="nav-item"><span class="material-symbols-outlined">notifications</span>Notificaciones</a>
+        <a href="caso-paso1-info-inicial.html" class="nav-item active"><span class="material-symbols-outlined">add_circle</span>Nuevo Caso</a>
+      </div>
+    </nav>
+    <div class="sidebar__footer">
+      <div class="user-card">
+        <div class="user-avatar"><span class="material-symbols-outlined">person</span></div>
+        <div class="user-info"><div class="user-info__name" data-user-nombre>—</div><div class="user-info__entity" data-user-entidad></div></div>
+        <button class="btn btn-ghost btn-sm" onclick="logout()"><span class="material-symbols-outlined" style="font-size:18px;">logout</span></button>
+      </div>
+    </div>
+  </aside>
+
+  <header class="topbar">
+    <div class="topbar__title">
+      Registrar Nuevo Caso — <span class="text-muted" id="caso-codigo"></span>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- STEPPER -->
+    <div class="stepper">
+      <div class="step step--done"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator"><span class="material-symbols-outlined" style="font-size:16px;">check</span></div><div class="step__label">Info Inicial</div></div><div class="step__connector"></div></div>
+      <div class="step step--done"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator"><span class="material-symbols-outlined" style="font-size:16px;">check</span></div><div class="step__label">Persona Afectada</div></div><div class="step__connector"></div></div>
+      <div class="step step--done"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator"><span class="material-symbols-outlined" style="font-size:16px;">check</span></div><div class="step__label">Acudiente</div></div><div class="step__connector"></div></div>
+      <div class="step step--active"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator">4</div><div class="step__label">Detalle Ruta</div></div><div class="step__connector"></div></div>
+      <div class="step"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator">5</div><div class="step__label">Resultado</div></div></div>
+    </div>
+
+    <div class="card" style="max-width:720px;margin:0 auto;">
+      <div class="card__header">
+        <h2 class="card__title">
+          <span class="material-symbols-outlined" style="color:var(--color-discapacidad);">accessible</span>
+          Paso 4D — Detalles de Discapacidad
+        </h2>
+        <span class="badge" style="background:rgba(13,148,136,.2); color:var(--color-discapacidad); border:1px solid rgba(13,148,136,.4);">
+          Ruta Discapacidades
+        </span>
+      </div>
+      <div class="card__body">
+
+        <!-- Aviso de notificación -->
+        <div class="eps-card">
+          <span class="material-symbols-outlined icon-filled">health_and_safety</span>
+          <div>
+            <p><strong>Entidad notificada: EPS / IPS</strong></p>
+            <p>Al finalizar el registro se generará la notificación obligatoria a la EPS/IPS correspondiente (registro en SISPRO y coordinación de apoyos).</p>
+          </div>
+        </div>
+
+        <form id="form-4d" novalidate>
+
+          <!-- Confirmación de discapacidad (resumen del paso 2) -->
+          <div class="form-group">
+            <label class="form-label">Tipo(s) de Discapacidad registrados</label>
+            <div id="disc-resumen" style="
+              background:var(--color-surface-2); border-radius:var(--radius-md);
+              padding:10px 14px; font-size:.875rem; color:var(--color-text-secondary);
+              margin-top:4px;">
+              Cargando desde paso anterior...
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- Modalidad de atención -->
+          <div class="form-group">
+            <label class="form-label required" for="modalidad_atencion">Modalidad de Atención Requerida</label>
+            <select id="modalidad_atencion" class="form-control" required>
+              <option value="">Seleccione...</option>
+              <option value="Atención ambulatoria">Atención ambulatoria</option>
+              <option value="Atención domiciliaria">Atención domiciliaria</option>
+              <option value="Internamiento">Internamiento / hospitalización</option>
+              <option value="Rehabilitación">Rehabilitación funcional</option>
+              <option value="Apoyo psicosocial">Apoyo psicosocial</option>
+              <option value="Ayudas técnicas">Ayudas técnicas / órtesis</option>
+              <option value="Otra">Otra</option>
+            </select>
+            <div class="form-error" id="err-modalidad" style="display:none;">Seleccione una modalidad</div>
+          </div>
+
+          <!-- Nivel de dependencia -->
+          <div class="form-group">
+            <label class="form-label" for="nivel_dependencia">Nivel de Dependencia Funcional</label>
+            <select id="nivel_dependencia" class="form-control">
+              <option value="">Seleccione...</option>
+              <option value="Independiente">Independiente</option>
+              <option value="Dependencia leve">Dependencia leve</option>
+              <option value="Dependencia moderada">Dependencia moderada</option>
+              <option value="Dependencia severa">Dependencia severa</option>
+              <option value="Dependencia total">Dependencia total</option>
+            </select>
+          </div>
+
+          <!-- Ayudas técnicas actuales -->
+          <div class="form-group">
+            <label class="form-label" for="ayudas_tecnicas">Ayudas Técnicas Actuales</label>
+            <input type="text" id="ayudas_tecnicas" class="form-control"
+                   placeholder="Silla de ruedas, audífono, bastón, lentes...">
+          </div>
+
+          <!-- Requiere cuidador -->
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">¿Requiere Cuidador Permanente?</label>
+              <div style="display:flex; gap:16px; margin-top:8px;">
+                <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                  <input type="radio" name="req_cuidador" value="si"> Sí
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                  <input type="radio" name="req_cuidador" value="no"> No
+                </label>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">¿Inscrito en Registro para la Localización y Caracterización de Personas con Discapacidad (RLCPD)?</label>
+              <div style="display:flex; gap:16px; margin-top:8px;">
+                <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                  <input type="radio" name="en_rlcpd" value="si"> Sí
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                  <input type="radio" name="en_rlcpd" value="no"> No
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Observaciones -->
+          <div class="form-group">
+            <label class="form-label" for="obs_discapacidad">Observaciones Adicionales</label>
+            <textarea id="obs_discapacidad" class="form-control" rows="3"
+                      placeholder="Contexto clínico, necesidades específicas, barreras de acceso..."></textarea>
+          </div>
+
+        </form>
+      </div>
+      <div class="card__footer" style="display:flex;justify-content:space-between;">
+        <a href="caso-paso3-acudiente-agresor.html" class="btn btn-secondary">
+          <span class="material-symbols-outlined">arrow_back</span> Anterior
+        </a>
+        <button class="btn btn-primary" id="btn-finalizar">
+          <span class="material-symbols-outlined" style="color:var(--color-discapacidad);">accessible</span>
+          Finalizar y Notificar a EPS
+        </button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  requireAuth(); populateUserUI();
+  if (!sessionStorage.getItem('cs_paso3')) window.location.href = 'caso-paso3-acudiente-agresor.html';
+  document.getElementById('caso-codigo').textContent = sessionStorage.getItem('cs_caso_codigo') ?? '';
+
+  // Mostrar resumen de discapacidad del paso 2
+  const paso2 = JSON.parse(sessionStorage.getItem('cs_paso2') || '{}');
+  const discText = [
+    paso2.tipo_discapacidad          ? `Tipo: ${paso2.tipo_discapacidad}` : null,
+    paso2.especificacion_discapacidad ? `Especificación: ${paso2.especificacion_discapacidad}` : null,
+    paso2.patologia                  ? `Patología: ${paso2.patologia}` : null,
+  ].filter(Boolean).join(' · ');
+
+  document.getElementById('disc-resumen').textContent =
+    discText || (paso2.discapacidad ? 'Sin detalle adicional del paso 2' : '⚠ No se registró discapacidad en el paso anterior');
+
+  // Finalizar
+  document.getElementById('btn-finalizar').addEventListener('click', async () => {
+    const modalidad = document.getElementById('modalidad_atencion').value;
+    if (!modalidad) {
+      document.getElementById('err-modalidad').style.display = 'block';
+      return;
+    }
+
+    const btn = document.getElementById('btn-finalizar');
+    setLoading(btn, true);
+
+    try {
+      const paso1 = JSON.parse(sessionStorage.getItem('cs_paso1') || '{}');
+      const paso3 = JSON.parse(sessionStorage.getItem('cs_paso3') || '{}');
+
+      const ruta_detalles = {
+        modalidad_atencion:  modalidad,
+        nivel_dependencia:   document.getElementById('nivel_dependencia').value   || null,
+        ayudas_tecnicas:     document.getElementById('ayudas_tecnicas').value.trim() || null,
+        req_cuidador:        document.querySelector('input[name="req_cuidador"]:checked')?.value === 'si',
+        en_rlcpd:            document.querySelector('input[name="en_rlcpd"]:checked')?.value === 'si',
+        observaciones:       document.getElementById('obs_discapacidad').value.trim() || null,
+      };
+
+      const payload = {
+        ...paso1,
+        persona:       paso2,
+        acudiente:     paso3.acudiente ?? null,
+        agresor:       null,
+        ruta_detalles,
+      };
+
+      const result = await api.post('/casos/finalizar', payload);
+
+      sessionStorage.setItem('cs_caso_id',         result.id);
+      sessionStorage.setItem('cs_caso_codigo',      result.codigo ?? '');
+      sessionStorage.setItem('cs_caso_notif',       JSON.stringify(result.entidades_notificadas ?? []));
+      sessionStorage.setItem('cs_caso_ruta_label',  result.label_ruta ?? '');
+      sessionStorage.setItem('cs_caso_paso', '4');
+
+      window.location.href = 'caso-notificaciones-resultado.html';
+    } catch (err) {
+      toast.error(err.message ?? 'Error al finalizar el caso');
+      setLoading(btn, false);
+    }
+  });
+</script>
+</body>
+</html>

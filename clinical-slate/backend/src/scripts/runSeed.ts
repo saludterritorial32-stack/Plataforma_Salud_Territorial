@@ -1,90 +1,101 @@
 /**
- * runSeed.ts
- * ─────────────────────────────────────────────────────────────
- * Ejecuta schema.sql + seed.sql contra la base de datos y luego
- * inserta los usuarios con contraseñas hasheadas con bcrypt.
+ * runSeed.ts — Nuevo schema (Supabase / PostgreSQL)
+ * Crea dependencias, super_usuario y usuarios con bcrypt.
  *
  * Uso:
  *   npx ts-node src/scripts/runSeed.ts [--reset]
- *
- * Flags:
- *   --reset   Elimina y recrea todas las tablas antes de seed.
- *             ⚠ DESTRUYE TODOS LOS DATOS. Solo para desarrollo.
- * ─────────────────────────────────────────────────────────────
  */
 
 import path from 'path';
-import fs   from 'fs';
+import fs from 'fs';
 import bcrypt from 'bcryptjs';
-import { Pool, PoolClient } from 'pg';
 import dotenv from 'dotenv';
+import { Pool, PoolClient } from 'pg';
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
-// ─── Conexión directa (sin pool compartido) ──────────────────
 const pool = new Pool({
-  host:     process.env.DB_HOST     ?? 'localhost',
-  port:     Number(process.env.DB_PORT ?? 5432),
-  database: process.env.DB_NAME     ?? 'clinical_slate',
-  user:     process.env.DB_USER     ?? 'postgres',
-  password: process.env.DB_PASSWORD ?? '',
-  ssl:      process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false },
 });
 
-// ─── Contraseña por defecto ───────────────────────────────────
 const DEFAULT_PASSWORD = process.env.SEED_DEFAULT_PASSWORD ?? 'ClinicalSlate2024!';
-const SALT_ROUNDS      = 12;
+const SALT_ROUNDS = 10;
 
-// ─── Usuarios a crear ────────────────────────────────────────
-// id_entidad se resuelve buscando por correo en la tabla entidad.
-interface UsuarioSeed {
-  nombre: string;
-  correo: string; // debe coincidir con correo insertado en entidad
-}
-
-const USUARIOS: UsuarioSeed[] = [
-  { nombre: 'Admin Secretaría de Salud',   correo: 'admin@secretariasalud.gov.co'       },
-  { nombre: 'Policía Nacional',            correo: 'policia@notificaciones.gov.co'       },
-  { nombre: 'IPS Centro Médico Municipal', correo: 'ips@centromedico.gov.co'             },
-  { nombre: 'EAPB Salud Total',            correo: 'notificaciones@saludtotal.com.co'    },
-  { nombre: 'Medicina Legal',              correo: 'medicinalegal@notificaciones.gov.co' },
-  { nombre: 'Inspección de Policía',       correo: 'inspeccion@alcaldia.gov.co'          },
-  { nombre: 'Comisaría Zona Norte',        correo: 'comisaria.norte@alcaldia.gov.co'     },
-  { nombre: 'Comisaría Zona Sur',          correo: 'comisaria.sur@alcaldia.gov.co'       },
-  { nombre: 'Comisaría Zona Oriente',      correo: 'comisaria.oriente@alcaldia.gov.co'   },
-  { nombre: 'Comisaría Zona Occidente',    correo: 'comisaria.occidente@alcaldia.gov.co' },
-  { nombre: 'Comisaría Zona Centro',       correo: 'comisaria.centro@alcaldia.gov.co'    },
-  { nombre: 'Comisaría Zona Rural',        correo: 'comisaria.rural@alcaldia.gov.co'     },
-  { nombre: 'Fiscalía Seccional',          correo: 'fiscalia@notificaciones.gov.co'      },
-  { nombre: 'Secretaría de la Mujer',      correo: 'secretariamujer@alcaldia.gov.co'     },
+// ─── Datos a sembrar ────────────────────────────────────────
+const DEPENDENCIAS = [
+  // ── Internas Secretaría de Salud ─────────────────────────
+  'Vigilancia en Salud Pública',
+  'Salud Mental Comunitaria',
+  'Prevención de Violencias',
+  'Sustancias Psicoactivas y Adicciones',
+  // ── Entidades externas notificadas ───────────────────────
+  'Policía Nacional',
+  'IPS / Clínica',
+  'EAPB / EPS',
+  'Comisaría de Familia - Zona Norte',
+  'Comisaría de Familia - Zona Sur',
+  'Comisaría de Familia - Zona Oriente',
+  'Comisaría de Familia - Zona Occidente',
+  'Comisaría de Familia - Zona Centro',
+  'Comisaría de Familia - Zona Rural',
+  'Medicina Legal',
+  'Fiscalía Seccional',
+  'Secretaría de la Mujer',
 ];
+
+const SUPER_USUARIO = {
+  nombre: 'Administrador General',
+  correo: 'superadmin@secretariasalud.gov.co',
+  telefono: '6016001234',
+};
+
+// Usuarios internos: id_superusuario = idSuperusuario (acceso admin)
+const USUARIOS_INTERNOS = [
+  { nombre: 'Admin Secretaría de Salud', correo: 'admin@secretariasalud.gov.co', dependencia: 'Vigilancia en Salud Pública' },
+  { nombre: 'Ana Salud Mental', correo: 'ana@secretariasalud.gov.co', dependencia: 'Salud Mental Comunitaria' },
+  { nombre: 'Carlos Prevención', correo: 'carlos@secretariasalud.gov.co', dependencia: 'Prevención de Violencias' },
+  { nombre: 'María Sustancias', correo: 'maria@secretariasalud.gov.co', dependencia: 'Sustancias Psicoactivas y Adicciones' },
+];
+
+// Usuarios entidades externas: id_superusuario = null (sin acceso admin)
+const USUARIOS_EXTERNOS = [
+  { nombre: 'Policía Nacional', correo: 'policia@notificaciones.gov.co', dependencia: 'Policía Nacional' },
+  { nombre: 'IPS Centro Médico Municipal', correo: 'ips@centromedico.gov.co', dependencia: 'IPS / Clínica' },
+  { nombre: 'EAPB Salud Total', correo: 'eapb@saludtotal.com.co', dependencia: 'EAPB / EPS' },
+  { nombre: 'Comisaría Zona Norte', correo: 'comisaria.norte@alcaldia.gov.co', dependencia: 'Comisaría de Familia - Zona Norte' },
+  { nombre: 'Comisaría Zona Sur', correo: 'comisaria.sur@alcaldia.gov.co', dependencia: 'Comisaría de Familia - Zona Sur' },
+  { nombre: 'Comisaría Zona Oriente', correo: 'comisaria.oriente@alcaldia.gov.co', dependencia: 'Comisaría de Familia - Zona Oriente' },
+  { nombre: 'Comisaría Zona Occidente', correo: 'comisaria.occidente@alcaldia.gov.co', dependencia: 'Comisaría de Familia - Zona Occidente' },
+  { nombre: 'Comisaría Zona Centro', correo: 'comisaria.centro@alcaldia.gov.co', dependencia: 'Comisaría de Familia - Zona Centro' },
+  { nombre: 'Comisaría Zona Rural', correo: 'comisaria.rural@alcaldia.gov.co', dependencia: 'Comisaría de Familia - Zona Rural' },
+  { nombre: 'Medicina Legal', correo: 'medicinalegal@notificaciones.gov.co', dependencia: 'Medicina Legal' },
+  { nombre: 'Fiscalía Seccional', correo: 'fiscalia@notificaciones.gov.co', dependencia: 'Fiscalía Seccional' },
+  { nombre: 'Secretaría de la Mujer', correo: 'secretariamujer@alcaldia.gov.co', dependencia: 'Secretaría de la Mujer' },
+];
+
 
 // ─── Helpers ─────────────────────────────────────────────────
 function readSql(filename: string): string {
   const filepath = path.resolve(__dirname, '../../', filename);
-  if (!fs.existsSync(filepath)) {
-    throw new Error(`Archivo SQL no encontrado: ${filepath}`);
-  }
+  if (!fs.existsSync(filepath)) throw new Error(`SQL no encontrado: ${filepath}`);
   return fs.readFileSync(filepath, 'utf-8');
 }
 
-async function dropAllTables(client: PoolClient): Promise<void> {
-  console.log('⚠  [reset] Eliminando tablas existentes...');
+async function dropAll(client: PoolClient): Promise<void> {
+  console.log('⚠  [reset] Eliminando tablas...');
   await client.query(`
     DROP TABLE IF EXISTS
-      seguimiento, notificacion, atencion_salud,
-      suicidio, sustancias, violencia,
-      agresor, acudiente,
-      caso, persona, dependencia, usuario, entidad
+      agresor, acudiente, caso, usuario,
+      persona, dependencia, super_usuario
     CASCADE;
-
     DROP TYPE IF EXISTS
-      tipo_documento_enum, sexo_enum, estado_caso_enum,
-      tipo_evento_enum, rol_entidad_enum,
-      estado_notificacion_enum, sector_ciudad_enum
+      tipo_documento, sexo_tipo, estado_persona
     CASCADE;
+    DROP FUNCTION IF EXISTS generar_codigo_caso() CASCADE;
+    DROP FUNCTION IF EXISTS update_updated_at() CASCADE;
   `);
-  console.log('✓  [reset] Tablas y tipos eliminados');
+  console.log('✓  Tablas eliminadas');
 }
 
 // ─── Main ─────────────────────────────────────────────────────
@@ -95,77 +106,89 @@ async function main(): Promise<void> {
   try {
     await client.query('BEGIN');
 
-    // 1. Opcional: limpiar todo
-    if (shouldReset) {
-      await dropAllTables(client);
-    }
+    if (shouldReset) await dropAll(client);
 
-    // 2. Aplicar schema.sql
+    // 1. Schema
     console.log('📐 Aplicando schema.sql...');
-    const schemaSql = readSql('schema.sql');
-    await client.query(schemaSql);
-    console.log('✓  schema.sql aplicado');
+    const schema = readSql('schema.sql');
+    await client.query(schema);
+    console.log('✓  Schema aplicado');
 
-    // 3. Ejecutar seed.sql (entidades y dependencias)
-    //    Filtramos líneas de comentarios para dejar solo SQL ejecutable.
-    console.log('🌱 Insertando entidades y dependencias...');
-    const rawSeed = readSql('seed.sql');
-    const executableLines = rawSeed
-      .split('\n')
-      .filter(line => !line.trim().startsWith('--'))
-      .join('\n')
-      .trim();
-
-    if (executableLines) {
-      await client.query(executableLines);
+    // 2. Dependencias
+    console.log('🏢 Insertando dependencias...');
+    for (const dep of DEPENDENCIAS) {
+      await client.query(
+        `INSERT INTO public.dependencia (nombre) VALUES ($1) ON CONFLICT (nombre) DO NOTHING`,
+        [dep]
+      );
     }
-    console.log('✓  Entidades y dependencias insertadas');
+    console.log(`✓  ${DEPENDENCIAS.length} dependencias`);
 
-    // 4. Hashear la contraseña por defecto una sola vez
-    console.log(`🔐 Hasheando contraseña con bcrypt (rounds=${SALT_ROUNDS})…`);
+    // 3. Super usuario
+    console.log('👑 Insertando super_usuario...');
+    await client.query(
+      `INSERT INTO public.super_usuario (nombre, correo, telefono)
+       VALUES ($1, $2, $3) ON CONFLICT (correo) DO NOTHING`,
+      [SUPER_USUARIO.nombre, SUPER_USUARIO.correo, SUPER_USUARIO.telefono]
+    );
+    const superRow = await client.query<{ id: number }>(
+      `SELECT id FROM public.super_usuario WHERE correo = $1`,
+      [SUPER_USUARIO.correo]
+    );
+    const idSuperusuario = superRow.rows[0].id;
+    console.log('✓  Super usuario');
+
+    // 4. Usuarios con bcrypt
+    console.log(`🔐 Hasheando contraseña (rounds=${SALT_ROUNDS})...`);
     const passwordHash = await bcrypt.hash(DEFAULT_PASSWORD, SALT_ROUNDS);
     console.log('✓  Hash generado');
 
-    // 5. Insertar usuarios resolviendo id_entidad por correo
-    console.log('👤 Insertando usuarios...');
-    let insertedCount = 0;
-
-    for (const u of USUARIOS) {
-      const entidadResult = await client.query<{ id: number }>(
-        `SELECT id FROM entidad WHERE correo = $1`,
-        [u.correo]
+    // ── Usuarios internos (con acceso admin) ──────────────────
+    console.log('👤 Insertando usuarios internos...');
+    for (const u of USUARIOS_INTERNOS) {
+      const depRow = await client.query<{ id: number }>(
+        `SELECT id FROM public.dependencia WHERE nombre = $1`,
+        [u.dependencia]
       );
-
-      if (entidadResult.rowCount === 0) {
-        console.warn(`  ⚠ Entidad no encontrada para "${u.correo}" — omitiendo usuario "${u.nombre}"`);
+      if (!depRow.rowCount) {
+        console.warn(`  ⚠ Dependencia no encontrada: ${u.dependencia}`);
         continue;
       }
-
-      const idEntidad = entidadResult.rows[0].id;
-
       await client.query(
-        `INSERT INTO usuario (nombre, correo, password_hash, id_entidad)
-         VALUES ($1, $2, $3, $4)
-         ON CONFLICT (correo) DO NOTHING`,
-        [u.nombre, u.correo, passwordHash, idEntidad]
+        `INSERT INTO public.usuario (nombre, correo, password_hash, id_dependencia, id_superusuario)
+         VALUES ($1, $2, $3, $4, $5) ON CONFLICT (correo) DO NOTHING`,
+        [u.nombre, u.correo, passwordHash, depRow.rows[0].id, idSuperusuario]
       );
-
-      insertedCount++;
-      console.log(`  ✓  ${u.nombre}`);
+      console.log(`  ✓  ${u.nombre} <${u.correo}> [ADMIN]`);
     }
 
-    console.log(`✓  ${insertedCount}/${USUARIOS.length} usuarios insertados`);
+    // ── Usuarios entidades externas (sin acceso admin) ────────
+    console.log('🏢 Insertando usuarios de entidades externas...');
+    for (const u of USUARIOS_EXTERNOS) {
+      const depRow = await client.query<{ id: number }>(
+        `SELECT id FROM public.dependencia WHERE nombre = $1`,
+        [u.dependencia]
+      );
+      if (!depRow.rowCount) {
+        console.warn(`  ⚠ Dependencia no encontrada: ${u.dependencia}`);
+        continue;
+      }
+      await client.query(
+        `INSERT INTO public.usuario (nombre, correo, password_hash, id_dependencia, id_superusuario)
+         VALUES ($1, $2, $3, $4, NULL) ON CONFLICT (correo) DO NOTHING`,
+        [u.nombre, u.correo, passwordHash, depRow.rows[0].id]
+      );
+      console.log(`  ✓  ${u.nombre} <${u.correo}> [ENTIDAD EXTERNA]`);
+    }
+
 
     await client.query('COMMIT');
     console.log('\n🎉 Seed completado exitosamente.');
-    console.log(`\n⚠  AVISO DE SEGURIDAD:`);
-    console.log(`   Contraseña por defecto: "${DEFAULT_PASSWORD}"`);
-    console.log(`   Cambiar INMEDIATAMENTE en producción.`);
+    console.log(`\n⚠  Contraseña por defecto: "${DEFAULT_PASSWORD}"`);
 
   } catch (err) {
     await client.query('ROLLBACK');
-    console.error('\n❌ Error durante el seed — ROLLBACK ejecutado:');
-    console.error(err);
+    console.error('\n❌ Error — ROLLBACK:', err);
     process.exit(1);
   } finally {
     client.release();

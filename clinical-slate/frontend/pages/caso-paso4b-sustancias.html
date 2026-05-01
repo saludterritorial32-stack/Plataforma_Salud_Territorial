@@ -3,21 +3,49 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nuevo Caso — Sustancias — Clinical Slate</title>
+  <title>Nuevo Caso — Sustancias Psicoactivas — Clinical Slate</title>
   <link rel="stylesheet" href="../css/clinical-slate.css">
   <script>window.API_BASE_URL = 'http://localhost:3000/api';</script>
+  <style>
+    .sustancia-check-grid {
+      display: grid; grid-template-columns: repeat(3,1fr); gap: 8px;
+    }
+    .sustancia-item {
+      display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+      border-radius: var(--radius-md); border: 1px solid var(--color-border);
+      background: var(--color-surface-2); cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+    .sustancia-item:hover { border-color: var(--color-sustancias, #8b5cf6); }
+    .sustancia-item input[type=checkbox] { accent-color: var(--color-sustancias, #8b5cf6); width:16px; height:16px; }
+    .sustancia-item.checked { border-color: var(--color-sustancias, #8b5cf6); background: rgba(139,92,246,0.08); }
+  </style>
 </head>
 <body>
 <div class="app-layout">
   <aside class="sidebar">
-    <div class="sidebar__brand"><div class="sidebar__logo"><span class="material-symbols-outlined icon-filled">local_hospital</span></div><div><div class="sidebar__title">Clinical Slate</div><div class="sidebar__subtitle">Secretaría de Salud</div></div></div>
-    <nav class="sidebar__nav"><div class="nav-section"><a href="dashboard.html" class="nav-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a><a href="consultar-casos.html" class="nav-item"><span class="material-symbols-outlined">folder_open</span>Casos</a><a href="caso-paso1-info-inicial.html" class="nav-item active"><span class="material-symbols-outlined">add_circle</span>Nuevo Caso</a></div></nav>
-    <div class="sidebar__footer"><div class="user-card"><div class="user-avatar"><span class="material-symbols-outlined">person</span></div><div class="user-info"><div class="user-info__name" data-user-nombre>—</div><div class="user-info__entity" data-user-entidad></div></div><button class="btn btn-ghost btn-sm" onclick="logout()"><span class="material-symbols-outlined" style="font-size:18px;">logout</span></button></div></div>
+    <div class="sidebar__brand">
+      <div class="sidebar__logo"><span class="material-symbols-outlined icon-filled">local_hospital</span></div>
+      <div><div class="sidebar__title">Clinical Slate</div><div class="sidebar__subtitle">Secretaría de Salud</div></div>
+    </div>
+    <nav class="sidebar__nav"><div class="nav-section">
+      <a href="dashboard.html"          class="nav-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
+      <a href="consultar-casos.html"    class="nav-item"><span class="material-symbols-outlined">folder_open</span>Casos</a>
+      <a href="caso-paso1-info-inicial.html" class="nav-item active"><span class="material-symbols-outlined">add_circle</span>Nuevo Caso</a>
+    </div></nav>
+    <div class="sidebar__footer"><div class="user-card">
+      <div class="user-avatar"><span class="material-symbols-outlined">person</span></div>
+      <div class="user-info"><div class="user-info__name" data-user-nombre>—</div><div class="user-info__entity" data-user-entidad></div></div>
+      <button class="btn btn-ghost btn-sm" onclick="logout()"><span class="material-symbols-outlined" style="font-size:18px;">logout</span></button>
+    </div></div>
   </aside>
-  <header class="topbar"><div class="topbar__title">Caso Sustancias — <span id="caso-codigo"></span></div></header>
+
+  <header class="topbar">
+    <div class="topbar__title">Caso Sustancias Psicoactivas — <span id="caso-codigo"></span></div>
+  </header>
 
   <main class="main-content">
-    <!-- Stepper condensado -->
+    <!-- Stepper -->
     <div class="stepper">
       <div class="step step--done"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator"><span class="material-symbols-outlined" style="font-size:16px;">check</span></div><div class="step__label">Info Inicial</div></div><div class="step__connector"></div></div>
       <div class="step step--done"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator"><span class="material-symbols-outlined" style="font-size:16px;">check</span></div><div class="step__label">Persona</div></div><div class="step__connector"></div></div>
@@ -26,59 +54,104 @@
       <div class="step"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator">5</div><div class="step__label">Resultado</div></div></div>
     </div>
 
-    <div class="card" style="max-width:720px;margin:0 auto;">
+    <div class="card" style="max-width:720px; margin:0 auto;">
       <div class="card__header">
-        <h2 class="card__title"><span class="material-symbols-outlined" style="color:var(--color-sustancias);">science</span>Paso 4B — Sustancias Psicoactivas</h2>
+        <h2 class="card__title">
+          <span class="material-symbols-outlined" style="color:var(--color-sustancias, #8b5cf6);">science</span>
+          Paso 4B — Detalle de Sustancias Psicoactivas
+        </h2>
         <span class="badge badge-sustancias">Ruta Sustancias</span>
       </div>
       <div class="card__body">
         <form id="form-4b" novalidate>
-          <div class="form-grid">
-            <div class="form-group">
-              <label class="form-label required" for="sustancia_principal">Sustancia Principal</label>
-              <select id="sustancia_principal" class="form-control" required>
-                <option value="">Seleccione...</option>
-                <option value="Alcohol">Alcohol</option>
-                <option value="Marihuana/Cannabis">Marihuana / Cannabis</option>
-                <option value="Cocaína">Cocaína</option>
-                <option value="Bazuco">Bazuco</option>
-                <option value="Heroína">Heroína</option>
-                <option value="Anfetaminas">Anfetaminas</option>
-                <option value="Inhalantes">Inhalantes</option>
-                <option value="Benzodiacepinas">Benzodiacepinas</option>
-                <option value="Éxtasis">Éxtasis (MDMA)</option>
-                <option value="Otras">Otras</option>
-              </select>
+
+          <!-- Sustancias involucradas -->
+          <div class="form-group">
+            <label class="form-label required">Sustancia(s) Involucrada(s)</label>
+            <div class="sustancia-check-grid" id="sustancias-grid">
+              <label class="sustancia-item"><input type="checkbox" value="Alcohol"> Alcohol</label>
+              <label class="sustancia-item"><input type="checkbox" value="Marihuana/Cannabis"> Marihuana / Cannabis</label>
+              <label class="sustancia-item"><input type="checkbox" value="Cocaína"> Cocaína</label>
+              <label class="sustancia-item"><input type="checkbox" value="Bazuco"> Bazuco</label>
+              <label class="sustancia-item"><input type="checkbox" value="Heroína"> Heroína</label>
+              <label class="sustancia-item"><input type="checkbox" value="Anfetaminas"> Anfetaminas / Metanfetaminas</label>
+              <label class="sustancia-item"><input type="checkbox" value="Inhalantes"> Inhalantes / Pegantes</label>
+              <label class="sustancia-item"><input type="checkbox" value="Benzodiacepinas"> Benzodiacepinas</label>
+              <label class="sustancia-item"><input type="checkbox" value="Éxtasis"> Éxtasis (MDMA)</label>
+              <label class="sustancia-item"><input type="checkbox" value="Alucinógenos"> Alucinógenos</label>
+              <label class="sustancia-item"><input type="checkbox" value="Tranquilizantes"> Tranquilizantes sin RX</label>
+              <label class="sustancia-item"><input type="checkbox" value="Otras"> Otras</label>
             </div>
+            <div class="form-error" id="err-sustancias" style="display:none;">Seleccione al menos una sustancia</div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="form-grid">
             <div class="form-group">
               <label class="form-label" for="patron_consumo">Patrón de Consumo</label>
               <select id="patron_consumo" class="form-control">
                 <option value="">Seleccione...</option>
-                <option value="Experimental">Experimental</option>
-                <option value="Ocasional">Ocasional</option>
-                <option value="Habitual">Habitual</option>
-                <option value="Dependencia">Dependencia</option>
+                <option value="Experimental">Experimental (primera vez)</option>
+                <option value="Ocasional">Ocasional (< 1 vez/semana)</option>
+                <option value="Habitual">Habitual (≥ 1 vez/semana)</option>
+                <option value="Dependencia">Dependencia (consumo diario)</option>
+                <option value="Sin dato">Sin dato</option>
               </select>
             </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="sustancias_otras">Otras Sustancias (separadas por coma)</label>
-            <input type="text" id="sustancias_otras" class="form-control" placeholder="Ej: Alcohol, Marihuana">
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">¿Solicita Tratamiento?</label>
-            <div class="flex gap-3" style="margin-top:8px;">
-              <label class="flex gap-2" style="cursor:pointer;"><input type="radio" name="solicita_tratamiento" value="si"> Sí</label>
-              <label class="flex gap-2" style="cursor:pointer;"><input type="radio" name="solicita_tratamiento" value="no"> No</label>
-              <label class="flex gap-2" style="cursor:pointer;"><input type="radio" name="solicita_tratamiento" value="nd" checked> Sin dato</label>
+            <div class="form-group">
+              <label class="form-label" for="edad_inicio">Edad de Inicio de Consumo</label>
+              <input type="number" id="edad_inicio" class="form-control"
+                     placeholder="Edad en años" min="1" max="99">
             </div>
           </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">¿Tratamientos Previos?</label>
+              <div style="display:flex; gap:16px; margin-top:8px;">
+                <label style="cursor:pointer; display:flex; gap:6px;"><input type="radio" name="tratamientos_previos" value="si"> Sí</label>
+                <label style="cursor:pointer; display:flex; gap:6px;"><input type="radio" name="tratamientos_previos" value="no"> No</label>
+                <label style="cursor:pointer; display:flex; gap:6px;"><input type="radio" name="tratamientos_previos" value="nd" checked> Sin dato</label>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">¿Solicita Tratamiento Ahora?</label>
+              <div style="display:flex; gap:16px; margin-top:8px;">
+                <label style="cursor:pointer; display:flex; gap:6px;"><input type="radio" name="solicita_tratamiento" value="si"> Sí</label>
+                <label style="cursor:pointer; display:flex; gap:6px;"><input type="radio" name="solicita_tratamiento" value="no"> No</label>
+                <label style="cursor:pointer; display:flex; gap:6px;"><input type="radio" name="solicita_tratamiento" value="nd" checked> Sin dato</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="form-group">
+            <label class="form-label" for="contexto_consumo">Contexto / Situación del Consumo</label>
+            <select id="contexto_consumo" class="form-control">
+              <option value="">Seleccione...</option>
+              <option value="Social / Recreativo">Social / Recreativo</option>
+              <option value="Uso terapéutico auto-medicado">Uso terapéutico auto-medicado</option>
+              <option value="Presión de grupo / pares">Presión de grupo / pares</option>
+              <option value="Situación de calle / habitante de calle">Situación de calle / habitante de calle</option>
+              <option value="Contexto familiar">Contexto familiar</option>
+              <option value="Desconocido">Desconocido</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="observaciones_4b">Observaciones Adicionales</label>
+            <textarea id="observaciones_4b" class="form-control" rows="3"
+                      placeholder="Información relevante sobre el evento de consumo..."></textarea>
+          </div>
+
         </form>
       </div>
-      <div class="card__footer" style="display:flex;justify-content:space-between;">
-        <a href="caso-paso3-acudiente-agresor.html" class="btn btn-secondary"><span class="material-symbols-outlined">arrow_back</span> Anterior</a>
+      <div class="card__footer" style="display:flex; justify-content:space-between;">
+        <a href="caso-paso3-acudiente-agresor.html" class="btn btn-secondary">
+          <span class="material-symbols-outlined">arrow_back</span> Anterior
+        </a>
         <button class="btn btn-primary" id="btn-finalizar">
           <span class="material-symbols-outlined">send</span> Finalizar y Notificar
         </button>
@@ -92,26 +165,56 @@
 <script src="../js/utils.js"></script>
 <script>
   requireAuth(); populateUserUI();
-  const casoId = sessionStorage.getItem('cs_caso_id');
-  if (!casoId) window.location.href = 'caso-paso1-info-inicial.html';
+  if (!sessionStorage.getItem('cs_paso3')) window.location.href = 'caso-paso3-acudiente-agresor.html';
   document.getElementById('caso-codigo').textContent = sessionStorage.getItem('cs_caso_codigo') ?? '';
 
+  // Estilos checkbox
+  document.querySelectorAll('.sustancia-item input').forEach(cb => {
+    cb.addEventListener('change', () => {
+      cb.closest('.sustancia-item').classList.toggle('checked', cb.checked);
+    });
+  });
+
   document.getElementById('btn-finalizar').addEventListener('click', async () => {
-    const sustancia = document.getElementById('sustancia_principal').value;
-    if (!sustancia) { toast.error('Seleccione la sustancia principal'); return; }
+    const sustancias = [...document.querySelectorAll('#sustancias-grid input:checked')].map(i => i.value);
+    if (!sustancias.length) {
+      document.getElementById('err-sustancias').style.display = 'block';
+      return;
+    }
+    document.getElementById('err-sustancias').style.display = 'none';
 
     const btn = document.getElementById('btn-finalizar');
     setLoading(btn, true);
+
     try {
-      const otras = document.getElementById('sustancias_otras').value
-        .split(',').map(s => s.trim()).filter(Boolean);
-      await api.patch(`/casos/${casoId}/sustancias`, {
-        sustancia_principal:  sustancia,
-        sustancias_otras:     otras,
-        patron_consumo:       document.getElementById('patron_consumo').value || null,
-        solicita_tratamiento: document.querySelector('input[name="solicita_tratamiento"]:checked')?.value === 'si',
-      });
-      await api.patch(`/casos/${casoId}/finalizar`, {});
+      const paso1 = JSON.parse(sessionStorage.getItem('cs_paso1') || '{}');
+      const paso2 = JSON.parse(sessionStorage.getItem('cs_paso2') || '{}');
+      const paso3 = JSON.parse(sessionStorage.getItem('cs_paso3') || '{}');
+
+      const payload = {
+        ...paso1,
+        persona:   paso2,
+        acudiente: paso3.acudiente ?? null,
+        agresor:   paso3.agresor   ?? null,
+        ruta_detalles: {
+          sustancias:            sustancias.join(', '),
+          patron_consumo:        document.getElementById('patron_consumo').value || null,
+          edad_inicio_consumo:   document.getElementById('edad_inicio').value    || null,
+          tratamientos_previos:  document.querySelector('input[name="tratamientos_previos"]:checked')?.value ?? 'nd',
+          solicita_tratamiento:  document.querySelector('input[name="solicita_tratamiento"]:checked')?.value ?? 'nd',
+          contexto_consumo:      document.getElementById('contexto_consumo').value || null,
+          observaciones:         document.getElementById('observaciones_4b').value.trim() || null,
+        },
+      };
+
+      const result = await api.post('/casos/finalizar', payload);
+
+      sessionStorage.setItem('cs_caso_id',        result.id);
+      sessionStorage.setItem('cs_caso_codigo',     result.codigo ?? '');
+      sessionStorage.setItem('cs_caso_notif',      JSON.stringify(result.entidades_notificadas ?? []));
+      sessionStorage.setItem('cs_caso_ruta_label', result.label_ruta ?? '');
+      sessionStorage.setItem('cs_caso_paso', '4');
+
       window.location.href = 'caso-notificaciones-resultado.html';
     } catch (err) {
       toast.error(err.message ?? 'Error al finalizar el caso');

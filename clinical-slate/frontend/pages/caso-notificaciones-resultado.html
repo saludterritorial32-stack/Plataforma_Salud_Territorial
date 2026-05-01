@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Caso Registrado — Clinical Slate</title>
-  <meta name="description" content="Resultado de registro de caso y notificaciones enviadas">
+  <meta name="description" content="Resultado de registro de caso y entidades notificadas">
   <link rel="stylesheet" href="../css/clinical-slate.css">
   <script>window.API_BASE_URL = 'http://localhost:3000/api';</script>
   <style>
@@ -17,12 +17,12 @@
       animation: ring-pulse 2s ease-in-out infinite;
     }
     @keyframes ring-pulse {
-      0%,100% { box-shadow: 0 0 0 0 rgba(34,197,94,0.2); }
-      50%      { box-shadow: 0 0 0 12px rgba(34,197,94,0); }
+      0%,100% { box-shadow: 0 0 0 0   rgba(34,197,94,0.2); }
+      50%      { box-shadow: 0 0 0 12px rgba(34,197,94,0);   }
     }
     .notif-row-item {
       display: flex; align-items: center; gap: 14px;
-      padding: 13px 20px;
+      padding: 14px 20px;
       border-top: 1px solid var(--color-border);
       transition: background var(--transition-fast);
     }
@@ -33,7 +33,7 @@
 <body>
 <div class="app-layout">
 
-  <!-- SIDEBAR (compacto) -->
+  <!-- SIDEBAR -->
   <aside class="sidebar">
     <div class="sidebar__brand">
       <div class="sidebar__logo"><span class="material-symbols-outlined icon-filled">local_hospital</span></div>
@@ -44,9 +44,9 @@
     </div>
     <nav class="sidebar__nav">
       <div class="nav-section">
-        <a href="dashboard.html" class="nav-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
-        <a href="consultar-casos.html" class="nav-item"><span class="material-symbols-outlined">folder_open</span>Consultar Casos</a>
-        <a href="notificaciones.html" class="nav-item"><span class="material-symbols-outlined">notifications</span>Notificaciones</a>
+        <a href="dashboard.html"          class="nav-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
+        <a href="consultar-casos.html"    class="nav-item"><span class="material-symbols-outlined">folder_open</span>Consultar Casos</a>
+        <a href="notificaciones.html"     class="nav-item"><span class="material-symbols-outlined">notifications</span>Notificaciones</a>
         <a href="caso-paso1-info-inicial.html" class="nav-item"><span class="material-symbols-outlined">add_circle</span>Nuevo Caso</a>
       </div>
     </nav>
@@ -78,7 +78,7 @@
   <main class="main-content">
     <div style="max-width: 700px; margin: 0 auto;">
 
-      <!-- ── Banner de éxito ──────────────────────────────────────── -->
+      <!-- Banner de éxito -->
       <div style="background: linear-gradient(135deg, rgba(34,197,94,0.08), rgba(34,197,94,0.03));
                   border: 1px solid rgba(34,197,94,0.25);
                   border-radius: var(--radius-lg);
@@ -87,10 +87,12 @@
                   margin-bottom: 24px;">
 
         <div class="success-ring" style="margin: 0 auto 20px;">
-          <span class="material-symbols-outlined icon-filled" style="font-size: 42px; color: var(--color-success);">check_circle</span>
+          <span class="material-symbols-outlined icon-filled"
+                style="font-size: 42px; color: var(--color-success);">check_circle</span>
         </div>
 
-        <div class="badge badge-abierto" style="font-size:0.875rem; padding:5px 16px; margin-bottom:12px;" id="codigo-badge">
+        <div class="badge badge-abierto"
+             style="font-size:0.875rem; padding:5px 16px; margin-bottom:12px;" id="codigo-badge">
           <span class="material-symbols-outlined" style="font-size:16px;">folder</span>
           <span id="caso-codigo-resultado">—</span>
         </div>
@@ -99,12 +101,13 @@
           Caso Registrado Correctamente
         </h1>
         <p class="text-muted" style="max-width:480px; margin:0 auto;">
-          El protocolo de notificación ha sido activado automáticamente.
-          Las entidades correspondientes han sido informadas según las reglas de negocio aplicables.
+          El protocolo de notificación para la ruta
+          <strong id="ruta-label-texto">—</strong>
+          fue activado automáticamente. Las entidades correspondientes han sido informadas.
         </p>
       </div>
 
-      <!-- ── Tabla de entidades notificadas ──────────────────────── -->
+      <!-- Entidades notificadas -->
       <div class="card" style="margin-bottom: 24px;">
         <div class="card__header">
           <h2 class="card__title">
@@ -114,33 +117,26 @@
         </div>
 
         <div id="notif-list">
+          <!-- Se rellena por JS -->
           <div class="empty-state" style="padding:40px;">
             <span class="material-symbols-outlined">hourglass_empty</span>
-            <div class="empty-state__title">Cargando notificaciones...</div>
+            <div class="empty-state__title">Cargando...</div>
           </div>
         </div>
 
-        <!-- Footer de resumen -->
+        <!-- Resumen -->
         <div class="card__footer" id="notif-summary" style="display:none;">
           <div style="display:flex; gap:16px; flex-wrap:wrap; font-size:0.8125rem;">
             <span style="display:flex; align-items:center; gap:6px;">
-              <span class="dot-status" style="background:#fbbf24;"></span>
-              <strong id="cnt-pendientes">0</strong> pendientes
-            </span>
-            <span style="display:flex; align-items:center; gap:6px;">
-              <span class="dot-status" style="background:var(--color-primary-400);"></span>
-              <strong id="cnt-enviadas">0</strong> enviadas
-            </span>
-            <span style="display:flex; align-items:center; gap:6px;">
               <span class="dot-status" style="background:#4ade80;"></span>
-              <strong id="cnt-confirmadas">0</strong> confirmadas
+              <strong id="cnt-enviadas">0</strong> enviadas
             </span>
             <span class="text-muted" style="margin-left:auto;" id="cnt-total"></span>
           </div>
         </div>
       </div>
 
-      <!-- ── Acciones finales ────────────────────────────────────── -->
+      <!-- Acciones finales -->
       <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:40px;">
         <a href="caso-paso1-info-inicial.html" class="btn btn-secondary">
           <span class="material-symbols-outlined">add_circle</span> Registrar Nuevo Caso
@@ -159,26 +155,6 @@
   </main>
 </div>
 
-<!-- ── MODAL detalles de notificación ──────────────────────────── -->
-<div id="modal-detalle"
-     style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75);
-            z-index:1000; place-items:center;"
-     role="dialog" aria-modal="true">
-  <div class="card" style="width:100%; max-width:480px; margin:24px;">
-    <div class="card__header">
-      <h3 class="card__title">
-        <span class="material-symbols-outlined">info</span> Motivo de Notificación
-      </h3>
-      <button class="btn btn-ghost btn-sm" id="btn-cerrar-detalle">
-        <span class="material-symbols-outlined">close</span>
-      </button>
-    </div>
-    <div class="card__body">
-      <div id="modal-detalle-content" style="font-size:0.875rem; line-height:1.7;"></div>
-    </div>
-  </div>
-</div>
-
 <script src="../js/api.js"></script>
 <script src="../js/auth.js"></script>
 <script src="../js/utils.js"></script>
@@ -188,135 +164,116 @@
 
   const casoId     = sessionStorage.getItem('cs_caso_id');
   const casoCodigo = sessionStorage.getItem('cs_caso_codigo');
+  const rutaLabel  = sessionStorage.getItem('cs_caso_ruta_label') ?? '';
+  const notifRaw   = sessionStorage.getItem('cs_caso_notif');
+  const entidades  = notifRaw ? JSON.parse(notifRaw) : [];
 
-  if (!casoId) {
-    window.location.href = 'dashboard.html';
-  }
+  if (!casoId) window.location.href = 'dashboard.html';
 
   document.getElementById('caso-codigo-resultado').textContent = casoCodigo ?? '—';
+  document.getElementById('ruta-label-texto').textContent      = rutaLabel   || '—';
 
-  // Mapa de estados → colores (schema v2 minúsculas)
-  const DOT_COLORS = {
-    pendiente:  '#fbbf24',
-    enviada:    'var(--color-primary-400)',
-    confirmada: '#4ade80',
-    rechazada:  '#f87171',
+  // ─── Íconos y motivos por entidad ────────────────────────────────
+  const ENTIDAD_META = {
+    'Policía Nacional': {
+      icono: 'local_police',
+      motivo: 'Intervención en casos de violencia según protocolo SIVIM.',
+    },
+    'IPS / Clínica': {
+      icono: 'local_hospital',
+      motivo: 'Atención médica urgente y registro en sistema de salud.',
+    },
+    'Comisaría de Familia': {
+      icono: 'family_restroom',
+      motivo: 'Protección de víctimas y medidas de restablecimiento de derechos.',
+    },
+    'Medicina Legal': {
+      icono: 'biotech',
+      motivo: 'Valoración forense en casos de lesiones personales.',
+    },
+    'Fiscalía Seccional': {
+      icono: 'balance',
+      motivo: 'Apertura de investigación penal si corresponde.',
+    },
+    'Secretaría de la Mujer': {
+      icono: 'woman',
+      motivo: 'Ruta especializada de atención a mujeres víctimas de violencia.',
+    },
+    'EAPB / EPS': {
+      icono: 'health_and_safety',
+      motivo: 'Activación de ruta de atención en salud y cobertura del tratamiento.',
+    },
+    'Salud Mental Comunitaria': {
+      icono: 'psychology',
+      motivo: 'Intervención psicosocial y seguimiento en salud mental comunitaria.',
+    },
   };
 
-  // ─── Cargar notificaciones del caso ──────────────────────────────
-  async function loadNotificaciones() {
+  // ─── Renderizar notificaciones ────────────────────────────────────
+  function renderEntidades() {
     const container = document.getElementById('notif-list');
-    try {
-      // Solicitar notificaciones con filtro por caso
-      const data    = await api.get('/notificaciones', { limit: 50 });
-      const todasN  = data.data ?? [];
 
-      // Filtrar las de este caso
-      const notifs = todasN.filter(n =>
-        String(n.id_caso) === String(casoId) ||
-        String(n.caso_id) === String(casoId)
-      );
-
-      if (!notifs.length) {
-        container.innerHTML = `<div class="empty-state" style="padding:40px;">
+    if (!entidades.length) {
+      container.innerHTML = `
+        <div class="empty-state" style="padding:40px;">
           <span class="material-symbols-outlined">notifications_off</span>
-          <div class="empty-state__title">Sin notificaciones registradas</div>
-          <div class="empty-state__desc">El sistema no generó notificaciones para este caso.</div>
+          <div class="empty-state__title">Sin entidades configuradas para esta ruta</div>
+          <div class="empty-state__desc">Verifique la ruta seleccionada en el paso 1.</div>
         </div>`;
-        return;
-      }
-
-      // Contadores
-      const cnt = { pendiente:0, enviada:0, confirmada:0 };
-      notifs.forEach(n => { if (cnt[n.estado] !== undefined) cnt[n.estado]++; });
-
-      // Tabla
-      container.innerHTML = notifs.map((n, i) => `
-        <div class="notif-row-item">
-          <span class="dot-status" style="background:${DOT_COLORS[n.estado] ?? 'var(--color-text-muted)'};"></span>
-
-          <div style="flex:1; min-width:0;">
-            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:3px;">
-              <span class="font-semibold text-sm">${escapeHtml(n.entidad_nombre ?? n.id_entidad_destino)}</span>
-              ${n.sector_destino
-                ? `<span class="badge" style="font-size:0.7rem;">Sector ${escapeHtml(n.sector_destino)}</span>`
-                : ''}
-            </div>
-            <div class="text-xs text-muted">${escapeHtml(n.motivo ?? '—')}</div>
-          </div>
-
-          ${badgeEstadoNotif(n.estado)}
-
-          <button class="btn btn-ghost btn-sm btn-ver-detalle"
-                  data-motivo="${escapeHtml(n.motivo ?? '')}"
-                  data-entidad="${escapeHtml(n.entidad_nombre ?? n.id_entidad_destino)}"
-                  data-estado="${n.estado}"
-                  title="Ver detalle">
-            <span class="material-symbols-outlined">info</span>
-          </button>
-        </div>
-      `).join('');
-
-      // Resumen
-      const summary     = document.getElementById('notif-summary');
-      const totalNotifs = notifs.length;
-      summary.style.display = '';
-      document.getElementById('cnt-pendientes').textContent  = cnt.pendiente;
-      document.getElementById('cnt-enviadas').textContent    = cnt.enviada;
-      document.getElementById('cnt-confirmadas').textContent = cnt.confirmada;
-      document.getElementById('cnt-total').textContent       = `${totalNotifs} entidad${totalNotifs !== 1 ? 'es' : ''} notificada${totalNotifs !== 1 ? 's' : ''}`;
-
-      // Manejadores de "Ver detalle"
-      container.querySelectorAll('.btn-ver-detalle').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.getElementById('modal-detalle-content').innerHTML = `
-            <div class="detail-grid" style="margin-bottom:12px;">
-              <div><div class="detail-field__label">Entidad</div><div class="detail-field__value">${btn.dataset.entidad}</div></div>
-              <div><div class="detail-field__label">Estado</div><div class="detail-field__value">${badgeEstadoNotif(btn.dataset.estado)}</div></div>
-            </div>
-            <div class="detail-field__label" style="margin-bottom:6px;">Motivo de la notificación</div>
-            <p style="color:var(--color-text-secondary);">${escapeHtml(btn.dataset.motivo)}</p>
-          `;
-          document.getElementById('modal-detalle').style.display = 'grid';
-        });
-      });
-
-    } catch (err) {
-      container.innerHTML = `<div class="empty-state">
-        <div class="empty-state__title" style="color:var(--color-error);">
-          Error al cargar notificaciones: ${escapeHtml(err.message)}
-        </div>
-      </div>`;
+      return;
     }
+
+    container.innerHTML = entidades.map(nombre => {
+      const meta   = ENTIDAD_META[nombre] ?? { icono: 'business', motivo: 'Notificación por protocolo de atención.' };
+      return `
+        <div class="notif-row-item">
+          <span class="material-symbols-outlined icon-filled"
+                style="color:var(--color-primary-400); font-size:24px; flex-shrink:0;">${meta.icono}</span>
+          <div style="flex:1; min-width:0;">
+            <div class="font-semibold text-sm">${escapeHtml(nombre)}</div>
+            <div class="text-xs text-muted" style="margin-top:2px;">${escapeHtml(meta.motivo)}</div>
+          </div>
+          <span class="badge badge-abierto" style="font-size:0.7rem; flex-shrink:0;">
+            <span class="material-symbols-outlined" style="font-size:12px;">check</span>
+            Notificada
+          </span>
+        </div>`;
+    }).join('');
+
+    document.getElementById('notif-summary').style.display = '';
+    document.getElementById('cnt-enviadas').textContent = entidades.length;
+    document.getElementById('cnt-total').textContent =
+      `${entidades.length} entidad${entidades.length !== 1 ? 'es' : ''} notificada${entidades.length !== 1 ? 's' : ''}`;
   }
 
   // ─── Botones ──────────────────────────────────────────────────────
-  document.getElementById('btn-cerrar-detalle').addEventListener('click', () => {
-    document.getElementById('modal-detalle').style.display = 'none';
-  });
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') document.getElementById('modal-detalle').style.display = 'none';
-  });
-
   document.getElementById('btn-pdf').addEventListener('click', async () => {
+    if (!casoId) { toast.error('No hay caso activo para descargar'); return; }
+    const btn = document.getElementById('btn-pdf');
+    const originalHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="material-symbols-outlined" style="animation:spin 1s linear infinite;">progress_activity</span> Generando PDF...';
     try {
-      await api.downloadBlob(`/casos/${casoId}/pdf`, `${casoCodigo}-consolidado.pdf`);
+      await api.downloadBlob(`/casos/${casoId}/pdf`, `${casoCodigo ?? 'caso'}-consolidado.pdf`);
+      toast.success('PDF descargado correctamente');
     } catch (err) {
-      toast.error('Error al generar PDF: ' + err.message);
+      toast.error('Error al generar PDF: ' + (err.message ?? 'Error desconocido'));
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
     }
   });
 
+
   document.getElementById('btn-finalizar').addEventListener('click', () => {
-    // Limpiar sesión del caso en curso y navegar al listado
-    sessionStorage.removeItem('cs_caso_id');
-    sessionStorage.removeItem('cs_caso_codigo');
-    sessionStorage.removeItem('cs_caso_ruta');
-    sessionStorage.removeItem('cs_caso_paso');
+    ['cs_caso_id','cs_caso_codigo','cs_caso_ruta','cs_caso_paso',
+     'cs_caso_notif','cs_caso_ruta_label','cs_paso1','cs_paso2','cs_paso3']
+      .forEach(k => sessionStorage.removeItem(k));
     window.location.href = 'consultar-casos.html';
   });
 
-  // ─── Inicializar ──────────────────────────────────────────────────
-  loadNotificaciones();
+  // ─── Init ─────────────────────────────────────────────────────────
+  renderEntidades();
 </script>
 </body>
 </html>

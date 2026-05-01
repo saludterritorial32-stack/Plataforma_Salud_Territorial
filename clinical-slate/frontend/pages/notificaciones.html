@@ -4,9 +4,90 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Notificaciones — Clinical Slate</title>
-  <meta name="description" content="Gestión de notificaciones de casos de salud pública">
+  <meta name="description" content="Panel de notificaciones de casos — Clinical Slate">
   <link rel="stylesheet" href="../css/clinical-slate.css">
   <script>window.API_BASE_URL = 'http://localhost:3000/api';</script>
+  <style>
+    /* ── Tarjetas de stats ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--color-surface-1);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .stat-icon {
+      width: 42px; height: 42px; border-radius: var(--radius-md);
+      display: grid; place-items: center; font-size: 20px; flex-shrink: 0;
+    }
+    .stat-icon.total    { background: rgba(99,102,241,0.15); color: #818cf8; }
+    .stat-icon.proceso  { background: rgba(251,191,36,0.15);  color: #fbbf24; }
+    .stat-icon.cerrado  { background: rgba(74,222,128,0.15);  color: #4ade80; }
+    .stat-icon.entidad  { background: rgba(167,139,250,0.15); color: #a78bfa; }
+    .stat-card .val   { font-size: 1.6rem; font-weight: 700; line-height: 1; }
+    .stat-card .lbl   { font-size: 0.75rem; color: var(--color-text-muted); margin-top: 2px; }
+
+    /* ── Notif items ── */
+    .notif-item {
+      display: grid;
+      grid-template-columns: 40px 1fr auto;
+      gap: 0 12px;
+      align-items: start;
+      padding: 16px 20px;
+      border-top: 1px solid var(--color-border);
+      cursor: default;
+      transition: background var(--transition-fast);
+    }
+    .notif-item:hover { background: var(--color-surface-2); }
+    .notif-item.is-new { border-left: 3px solid var(--color-primary-400); }
+
+    .notif-avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 18px; flex-shrink: 0;
+    }
+    .notif-avatar.violencia  { background: rgba(239,68,68,0.12);  color: #f87171; }
+    .notif-avatar.sustancias { background: rgba(139,92,246,0.12); color: #a78bfa; }
+    .notif-avatar.suicidio   { background: rgba(245,158,11,0.12); color: #fbbf24; }
+    .notif-avatar.default    { background: rgba(99,102,241,0.12); color: #818cf8; }
+
+    .notif-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .notif-actions { display: flex; gap: 4px; }
+
+    /* ── Modal ── */
+    .modal-bg {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.75); z-index: 1000; place-items: center;
+    }
+    .modal-bg.open { display: grid; }
+
+    /* ── Timeline ── */
+    .timeline { padding: 16px 20px; }
+    .tl-item {
+      display: flex; gap: 12px; padding: 10px 0;
+      border-left: 2px solid var(--color-border);
+      margin-left: 16px; padding-left: 16px;
+      position: relative;
+    }
+    .tl-item::before {
+      content: ''; position: absolute; left: -7px; top: 14px;
+      width: 12px; height: 12px; border-radius: 50%;
+      background: var(--color-primary-400); border: 2px solid var(--color-bg);
+    }
+    .tl-item.closed::before { background: #4ade80; }
+    .tl-item.proceso::before { background: #fbbf24; }
+
+    @media (max-width: 900px) {
+      .stats-grid { grid-template-columns: repeat(2,1fr); }
+    }
+  </style>
 </head>
 <body>
 <div class="app-layout">
@@ -22,13 +103,17 @@
     </div>
     <nav class="sidebar__nav">
       <div class="nav-section">
-        <a href="dashboard.html" class="nav-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
+        <a href="dashboard.html"      class="nav-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
         <a href="notificaciones.html" class="nav-item active">
           <span class="material-symbols-outlined">notifications</span>Notificaciones
           <span class="nav-badge" id="notif-badge" style="display:none;">0</span>
         </a>
-        <a href="consultar-casos.html" class="nav-item" data-require-admin><span class="material-symbols-outlined">folder_open</span>Consultar Casos</a>
-        <a href="reportes.html" class="nav-item" data-require-admin><span class="material-symbols-outlined">bar_chart</span>Reportes</a>
+        <a href="consultar-casos.html" class="nav-item" id="link-consultar">
+          <span class="material-symbols-outlined">folder_open</span>Consultar Casos
+        </a>
+        <a href="caso-paso1-info-inicial.html" class="nav-item" id="link-nuevo">
+          <span class="material-symbols-outlined">add_circle</span>Nuevo Caso
+        </a>
       </div>
     </nav>
     <div class="sidebar__footer">
@@ -47,9 +132,9 @@
 
   <!-- TOPBAR -->
   <header class="topbar">
-    <div class="flex gap-3">
-      <span class="topbar__title">Notificaciones</span>
-      <span class="badge badge-estado-pendiente" id="badge-topbar-pendientes" style="display:none; align-self:center;"></span>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <span class="topbar__title" id="topbar-title">Notificaciones</span>
+      <span class="badge badge-estado-pendiente" id="badge-topbar" style="display:none;"></span>
     </div>
     <div class="topbar__actions">
       <button class="btn btn-ghost btn-sm" id="btn-refresh" title="Actualizar">
@@ -61,120 +146,190 @@
   <!-- CONTENIDO -->
   <main class="main-content">
 
-    <!-- Filtros -->
-    <div class="card" style="margin-bottom: 16px;">
-      <div class="card__body" style="padding:14px 20px;">
-        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <!-- Filtro por estado (schema v2: minúsculas) -->
-          <button class="btn btn-primary btn-sm filter-btn" data-estado="">Todas</button>
-          <button class="btn btn-ghost btn-sm filter-btn" data-estado="pendiente">
-            <span style="width:8px;height:8px;border-radius:50%;background:#fbbf24;display:inline-block;"></span>
-            Pendientes
-          </button>
-          <button class="btn btn-ghost btn-sm filter-btn" data-estado="enviada">
-            <span style="width:8px;height:8px;border-radius:50%;background:var(--color-primary-400);display:inline-block;"></span>
-            Enviadas
-          </button>
-          <button class="btn btn-ghost btn-sm filter-btn" data-estado="confirmada">
-            <span style="width:8px;height:8px;border-radius:50%;background:#4ade80;display:inline-block;"></span>
-            Confirmadas
-          </button>
-          <button class="btn btn-ghost btn-sm filter-btn" data-estado="rechazada">
-            <span style="width:8px;height:8px;border-radius:50%;background:#f87171;display:inline-block;"></span>
-            Rechazadas
-          </button>
+    <!-- Banner entidad externa -->
+    <div id="banner-ext" style="display:none; margin-bottom:16px;
+         background:rgba(99,102,241,0.1); border:1px solid rgba(99,102,241,0.3);
+         border-radius:var(--radius-md); padding:14px 20px;
+         align-items:center; gap:14px;">
+      <span class="material-symbols-outlined" style="color:var(--color-primary-400); font-size:22px;">business</span>
+      <div>
+        <div class="font-semibold text-sm" id="banner-dep-nombre">—</div>
+        <div class="text-xs text-muted">Vista de casos notificados a su entidad · Acceso de solo lectura</div>
+      </div>
+    </div>
 
-          <div style="margin-left:auto; display:flex; gap:8px;">
-            <!-- Filtro por tipo de evento (schema v2) -->
-            <select id="filtro-tipo" class="form-control" style="width:160px; padding:6px 10px; font-size:0.8125rem;">
-              <option value="">Todos los tipos</option>
+    <!-- Tarjetas de estadísticas -->
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon total"><span class="material-symbols-outlined">notifications</span></div>
+        <div><div class="val" id="stat-total">—</div><div class="lbl">Total casos</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon proceso"><span class="material-symbols-outlined">pending</span></div>
+        <div><div class="val" id="stat-proceso">—</div><div class="lbl">En proceso</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon cerrado"><span class="material-symbols-outlined">check_circle</span></div>
+        <div><div class="val" id="stat-cerrado">—</div><div class="lbl">Cerrados</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon entidad"><span class="material-symbols-outlined">apartment</span></div>
+        <div><div class="val" id="stat-entidades">—</div><div class="lbl">Mi entidad</div></div>
+      </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card__body" style="padding:12px 16px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <!-- Tabs de estado -->
+          <div style="display:flex; gap:4px; background:var(--color-surface-2);
+                      border-radius:var(--radius-md); padding:3px;">
+            <button class="btn btn-sm tab-btn active-tab" data-estado="">
+              Todos
+            </button>
+            <button class="btn btn-sm tab-btn" data-estado="en_proceso">
+              <span style="width:7px;height:7px;border-radius:50%;background:#fbbf24;display:inline-block;"></span>
+              En Proceso
+            </button>
+            <button class="btn btn-sm tab-btn" data-estado="cerrado">
+              <span style="width:7px;height:7px;border-radius:50%;background:#4ade80;display:inline-block;"></span>
+              Cerrados
+            </button>
+          </div>
+
+          <div style="margin-left:auto; display:flex; gap:6px; align-items:center;">
+            <select id="filtro-ruta" class="form-control"
+                    style="width:170px; padding:6px 10px; font-size:0.8125rem;">
+              <option value="">Todas las rutas</option>
               <option value="violencia">Violencia</option>
               <option value="sustancias">Sustancias</option>
-              <option value="suicidio">Suicidio</option>
+              <option value="suicidio">Conducta Suicida</option>
             </select>
-            <input type="date" id="filtro-desde" class="form-control" style="width:140px; padding:6px 10px; font-size:0.8125rem;" title="Desde">
-            <input type="date" id="filtro-hasta" class="form-control" style="width:140px; padding:6px 10px; font-size:0.8125rem;" title="Hasta">
+            <input type="date" id="filtro-desde" class="form-control"
+                   style="width:140px; padding:6px 10px; font-size:0.8125rem;" title="Desde">
+            <input type="date" id="filtro-hasta" class="form-control"
+                   style="width:140px; padding:6px 10px; font-size:0.8125rem;" title="Hasta">
+            <input type="text" id="filtro-busqueda" class="form-control"
+                   placeholder="Buscar código o persona..."
+                   style="width:190px; padding:6px 10px; font-size:0.8125rem;">
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Tabla de notificaciones -->
-    <div class="card">
-      <div class="card__header">
-        <h1 class="card__title">
-          <span class="material-symbols-outlined">notifications</span>
-          Notificaciones de Casos
-        </h1>
-        <span class="text-muted text-sm" id="total-label"></span>
-      </div>
+    <!-- Panel de notificaciones -->
+    <div style="display:grid; grid-template-columns:1fr 340px; gap:16px; align-items:start;">
 
-      <div id="notif-container">
-        <div class="empty-state" style="padding:48px;">
-          <span class="material-symbols-outlined">hourglass_empty</span>
-          <div class="empty-state__title">Cargando...</div>
-        </div>
-      </div>
-
-      <div class="card__footer" id="paginacion" style="display:flex; justify-content:center; gap:8px;"></div>
-    </div>
-
-    <!-- ═══ MODAL: Confirmar / Rechazar ════════════════════════════ -->
-    <div id="modal-gestionar"
-         style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75);
-                z-index:1000; place-items:center;"
-         role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
-      <div class="card" style="width:100%; max-width:520px; margin:24px;">
+      <!-- Lista principal -->
+      <div class="card">
         <div class="card__header">
-          <h3 class="card__title" id="modal-titulo">
-            <span class="material-symbols-outlined">task_alt</span>
-            Gestionar Notificación
-          </h3>
-          <button class="btn btn-ghost btn-sm" id="btn-cerrar-modal" aria-label="Cerrar">
-            <span class="material-symbols-outlined">close</span>
-          </button>
+          <h1 class="card__title">
+            <span class="material-symbols-outlined">notifications_active</span>
+            Casos Notificados
+          </h1>
+          <span class="text-muted text-sm" id="total-label"></span>
         </div>
-        <div class="card__body">
-          <!-- Info de la notificación -->
-          <div id="modal-info" style="background:var(--color-surface-2); border-radius:var(--radius-md); padding:12px; margin-bottom:16px; font-size:0.875rem;"></div>
 
-          <div class="form-group">
-            <label class="form-label required" for="modal-estado">Acción</label>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-              <button class="btn btn-secondary" id="btn-confirmar"
-                      style="border:2px solid transparent;"
-                      data-action="confirmada">
-                <span class="material-symbols-outlined">check_circle</span>
-                Confirmar Recepción
-              </button>
-              <button class="btn btn-danger" id="btn-rechazar"
-                      style="border:2px solid transparent;"
-                      data-action="rechazada">
-                <span class="material-symbols-outlined">cancel</span>
-                Rechazar / No Procede
+        <div id="notif-list">
+          <div class="empty-state" style="padding:48px;">
+            <span class="material-symbols-outlined">hourglass_empty</span>
+            <div class="empty-state__title">Cargando...</div>
+          </div>
+        </div>
+
+        <div class="card__footer" id="paginacion"
+             style="display:flex; justify-content:center; gap:8px;"></div>
+      </div>
+
+      <!-- Panel lateral: detalle del caso seleccionado -->
+      <div id="panel-lateral" style="position:sticky; top:0;">
+        <!-- Por defecto: instrucciones -->
+        <div class="card" id="panel-default">
+          <div class="card__body" style="text-align:center; padding:40px 24px;">
+            <span class="material-symbols-outlined"
+                  style="font-size:48px; color:var(--color-text-muted); display:block; margin-bottom:12px;">
+              touch_app
+            </span>
+            <div class="font-semibold text-sm" style="margin-bottom:6px;">Seleccione un caso</div>
+            <div class="text-xs text-muted">Haga clic en cualquier fila para ver el detalle del caso y las entidades notificadas.</div>
+          </div>
+        </div>
+
+        <!-- Detalle del caso (oculto hasta selección) -->
+        <div class="card" id="panel-detalle" style="display:none;">
+          <div class="card__header" style="flex-direction:column; align-items:flex-start; gap:6px;">
+            <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
+              <h2 class="card__title" style="font-size:0.95rem;" id="det-codigo">—</h2>
+              <button class="btn btn-ghost btn-sm" id="btn-cerrar-panel" title="Cerrar">
+                <span class="material-symbols-outlined" style="font-size:18px;">close</span>
               </button>
             </div>
-            <input type="hidden" id="modal-estado" value="">
+            <div id="det-badge-ruta"></div>
           </div>
 
-          <div class="form-group">
-            <label class="form-label" for="modal-observaciones">
-              Observaciones <span class="text-muted">(requeridas si rechaza)</span>
-            </label>
-            <textarea id="modal-observaciones" class="form-control" rows="3"
-                      placeholder="Indique el motivo o descripción de la acción tomada..."></textarea>
+          <div class="card__body" style="padding:12px 16px; font-size:0.875rem;">
+            <!-- Campos -->
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div>
+                <div style="font-size:0.7rem; color:var(--color-text-muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:2px;">Persona Afectada</div>
+                <div id="det-persona" style="font-weight:600;">—</div>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div>
+                  <div style="font-size:0.7rem; color:var(--color-text-muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:2px;">Municipio</div>
+                  <div id="det-ciudad">—</div>
+                </div>
+                <div>
+                  <div style="font-size:0.7rem; color:var(--color-text-muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:2px;">Fecha</div>
+                  <div id="det-fecha">—</div>
+                </div>
+              </div>
+              <div>
+                <div style="font-size:0.7rem; color:var(--color-text-muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:2px;">Registrado por</div>
+                <div id="det-usuario">—</div>
+              </div>
+              <div>
+                <div style="font-size:0.7rem; color:var(--color-text-muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:2px;">Estado</div>
+                <div id="det-estado">—</div>
+              </div>
+            </div>
+
+            <div style="margin:14px -16px; border-top:1px solid var(--color-border);"></div>
+
+            <!-- Entidades notificadas -->
+            <div style="font-size:0.7rem; color:var(--color-text-muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:8px;">
+              Entidades Notificadas
+            </div>
+            <div id="det-entidades" style="display:flex; flex-direction:column; gap:6px;"></div>
           </div>
-        </div>
-        <div class="card__footer" style="display:flex; justify-content:flex-end; gap:8px;">
-          <button class="btn btn-secondary" id="btn-cancelar-modal">Cancelar</button>
-          <button class="btn btn-primary" id="btn-guardar-gestion" disabled>
-            <span class="material-symbols-outlined">save</span> Guardar
-          </button>
+
+          <div class="card__footer" style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-ghost btn-sm" id="btn-pdf-lateral" style="flex:1;">
+              <span class="material-symbols-outlined">picture_as_pdf</span> PDF
+            </button>
+            <a id="btn-ver-caso" href="#" class="btn btn-primary btn-sm" style="flex:1;">
+              <span class="material-symbols-outlined">open_in_new</span> Ver Caso
+            </a>
+          </div>
         </div>
       </div>
-    </div>
+    </div><!-- /grid -->
 
   </main>
+</div>
+
+<!-- ══ MODAL inicio sesión alternativo / detalle completo ══════════ -->
+<div class="modal-bg" id="modal-bg" role="dialog" aria-modal="true">
+  <div class="card" style="width:100%; max-width:540px; margin:24px;">
+    <div class="card__header">
+      <h2 class="card__title"><span class="material-symbols-outlined">info</span> Detalle del Caso</h2>
+      <button class="btn btn-ghost btn-sm" id="btn-cerrar-modal">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div class="card__body" id="modal-body"></div>
+  </div>
 </div>
 
 <script src="../js/api.js"></script>
@@ -184,239 +339,304 @@
   requireAuth();
   populateUserUI();
 
-  let filtroEstado  = '';
-  let currentPage   = 1;
-  let notifActualId = null;
-  let accionSeleccionada = '';
+  // ─── Usuario actual ───────────────────────────────────────────
+  const sessionUser = getUser() ?? {};
+  const depNombre   = sessionUser.dependencia ?? '';
+  const isAdmin     = !!sessionUser.id_superusuario;
 
-  // ─── Cargar notificaciones ────────────────────────────────────────
-  async function loadNotificaciones(page = 1) {
+  // Banner para entidades externas + ocultar links admin
+  if (!isAdmin) {
+    const banner = document.getElementById('banner-ext');
+    document.getElementById('banner-dep-nombre').textContent = depNombre || 'Entidad externa';
+    banner.style.display = 'flex';
+    document.getElementById('link-consultar').style.display = 'none';
+    document.getElementById('link-nuevo').style.display     = 'none';
+  }
+
+  // Actualizar topbar con nombre entidad
+  if (depNombre && !isAdmin) {
+    document.getElementById('topbar-title').innerHTML =
+      `Notificaciones · <span class="badge badge-abierto" style="font-size:0.75rem;">${escapeHtml(depNombre)}</span>`;
+  }
+
+  let filtroEstado = '';
+  let currentPage  = 1;
+  let casoActivo   = null;   // caso seleccionado en el panel lateral
+
+  // ─── Fns de badge ────────────────────────────────────────────
+  const RUTA_INFO = {
+    violencia:  { label:'Violencia',       cls:'badge-violencia',  icon:'warning'    },
+    sustancias: { label:'Sustancias',      cls:'badge-sustancias', icon:'science'    },
+    suicidio:   { label:'Cond. Suicida',   cls:'badge-suicidio',   icon:'psychology' },
+  };
+
+  function detectarRuta(nombre) {
+    const n = (nombre ?? '').toLowerCase();
+    if (n.includes('violencia'))  return 'violencia';
+    if (n.includes('sustancias')) return 'sustancias';
+    if (n.includes('suicida') || n.includes('suicidio')) return 'suicidio';
+    return null;
+  }
+
+  function badgeRutaEl(ruta) {
+    const info = RUTA_INFO[ruta];
+    if (!info) return '';
+    return `<span class="badge ${info.cls}">${info.label}</span>`;
+  }
+
+  function badgeEstadoEl(estado) {
+    const map = {
+      pendiente:  `<span class="badge badge-estado-pendiente">Pendiente</span>`,
+      en_proceso: `<span class="badge badge-abierto">En Proceso</span>`,
+      cerrado:    `<span class="badge badge-cerrado">Cerrado</span>`,
+    };
+    return map[estado] ?? `<span class="badge">${escapeHtml(estado ?? '—')}</span>`;
+  }
+
+  // ─── Cargar stats ─────────────────────────────────────────────
+  async function loadStats() {
+    try {
+      const data = await api.get('/notificaciones/stats');
+      document.getElementById('stat-total').textContent   = data.total     ?? '0';
+      document.getElementById('stat-proceso').textContent = data.en_proceso ?? '0';
+      document.getElementById('stat-cerrado').textContent = data.cerrado    ?? '0';
+      document.getElementById('stat-entidades').textContent =
+        isAdmin ? (data.total ?? '0') : (data.entidad ?? data.total ?? '0');
+    } catch(_) {/* stats no crítico */}
+  }
+
+  // ─── Cargar notificaciones ────────────────────────────────────
+  async function loadNotifs(page = 1) {
     currentPage = page;
-    const container = document.getElementById('notif-container');
-    container.innerHTML = `<div class="empty-state" style="padding:48px;"><span class="material-symbols-outlined">hourglass_empty</span><div class="empty-state__title">Cargando...</div></div>`;
+    const container = document.getElementById('notif-list');
+    container.innerHTML = `<div class="empty-state" style="padding:48px;">
+      <span class="material-symbols-outlined">hourglass_empty</span>
+      <div class="empty-state__title">Cargando...</div>
+    </div>`;
 
     try {
-      const params = { page, limit: 20 };
-      if (filtroEstado) params.estado = filtroEstado;
+      const params = { page, limit: 15 };
+      if (filtroEstado)  params.estado     = filtroEstado;
 
-      const desde = document.getElementById('filtro-desde').value;
-      const hasta = document.getElementById('filtro-hasta').value;
-      if (desde) params.fecha_desde = desde;
-      if (hasta) params.fecha_hasta = hasta;
+      const desde     = document.getElementById('filtro-desde').value;
+      const hasta     = document.getElementById('filtro-hasta').value;
+      const busqueda  = document.getElementById('filtro-busqueda').value.trim();
+      if (desde)    params.fecha_desde = desde;
+      if (hasta)    params.fecha_hasta = hasta;
+      if (busqueda) params.busqueda    = busqueda;
 
-      const data    = await api.get('/notificaciones', params);
-      const notifs  = data.data ?? [];
-      const meta    = data.meta ?? {};
+      const data   = await api.get('/notificaciones', params);
+      let   notifs = data.data ?? [];
+      const meta   = data.meta ?? {};
 
-      // Badge pendientes propias
-      const propias = meta.pendientes_propias ?? 0;
-      const badgeNav    = document.getElementById('notif-badge');
-      const badgeTopbar = document.getElementById('badge-topbar-pendientes');
-      if (propias > 0) {
-        badgeNav.textContent    = propias;
-        badgeNav.style.display  = '';
-        badgeTopbar.textContent = `${propias} pendiente${propias !== 1 ? 's' : ''}`;
-        badgeTopbar.style.display = '';
-      } else {
-        badgeNav.style.display    = 'none';
-        badgeTopbar.style.display = 'none';
+      // Filtro de ruta en cliente
+      const filtroRuta = document.getElementById('filtro-ruta').value;
+      if (filtroRuta) {
+        notifs = notifs.filter(n => detectarRuta(n.motivo) === filtroRuta);
       }
 
+      // Badge topbar
+      const enProceso = meta.pendientes_propias ?? 0;
+      const badgeNav  = document.getElementById('notif-badge');
+      const topBadge  = document.getElementById('badge-topbar');
+      if (enProceso > 0) {
+        badgeNav.textContent = enProceso; badgeNav.style.display = '';
+        topBadge.textContent = `${enProceso} en proceso`; topBadge.style.display = '';
+      } else {
+        badgeNav.style.display = 'none'; topBadge.style.display = 'none';
+      }
+
+      const total = meta.total ?? 0;
       document.getElementById('total-label').textContent =
-        meta.total > 0 ? `${meta.total} registros` : '';
+        total > 0 ? `${total} caso${total !== 1 ? 's' : ''}` : '';
 
       if (!notifs.length) {
         container.innerHTML = `<div class="empty-state" style="padding:56px;">
           <span class="material-symbols-outlined">notifications_off</span>
-          <div class="empty-state__title">Sin notificaciones</div>
-          <div class="empty-state__desc">No hay notificaciones${filtroEstado ? ' con el filtro seleccionado' : ''}.</div>
+          <div class="empty-state__title">Sin casos notificados</div>
+          <div class="empty-state__desc">
+            ${filtroEstado || filtroRuta ? 'No hay resultados para los filtros aplicados.'
+              : (isAdmin ? 'Aún no se han registrado casos.' : 'No hay casos asignados a su entidad.')}
+          </div>
         </div>`;
         return;
       }
 
-      // ── Tabla ──────────────────────────────────────────────────────
-      const tbody = notifs.map(n => {
-        const puedeGestionar = ['pendiente', 'enviada'].includes(n.estado);
-        const dotColor = { pendiente:'#fbbf24', enviada:'var(--color-primary-400)', confirmada:'#4ade80', rechazada:'#f87171' }[n.estado] ?? 'var(--color-text-muted)';
+      // Render items
+      container.innerHTML = notifs.map(n => {
+        const ruta    = detectarRuta(n.motivo);
+        const info    = RUTA_INFO[ruta] ?? { icon:'notifications', cls:'badge-abierto' };
+        const isNew   = n.estado === 'en_proceso';
+
         return `
-          <tr class="notif-row" style="cursor:default;">
-            <td>
-              <span style="font-family:var(--font-mono); font-size:0.8rem; font-weight:600;">
-                ${escapeHtml(n.caso_codigo ?? String(n.id_caso))}
-              </span>
-            </td>
-            <td>${badgeTipoEvento(n.tipo_evento ?? '')}</td>
-            <td style="max-width:240px; font-size:0.8125rem; color:var(--color-text-secondary);">
-              ${escapeHtml(n.motivo ?? '—')}
-            </td>
-            <td>${timeAgo(n.fecha_generacion)}</td>
-            <td>
-              <div style="display:flex; align-items:center; gap:6px;">
-                <span style="width:8px;height:8px;border-radius:50%;background:${dotColor};flex-shrink:0;"></span>
-                ${badgeEstadoNotif(n.estado)}
+          <div class="notif-item ${isNew ? 'is-new' : ''}"
+               data-id="${n.id_caso}"
+               data-notif='${JSON.stringify(n).replace(/'/g,"&#39;")}'>
+
+            <div class="notif-avatar ${ruta ?? 'default'}">
+              <span class="material-symbols-outlined" style="font-size:20px;">${info.icon}</span>
+            </div>
+
+            <div style="min-width:0;">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+                <span style="font-family:var(--font-mono); font-size:0.8rem; font-weight:700;">
+                  ${escapeHtml(n.caso_codigo ?? '#' + n.id_caso)}
+                </span>
+                ${badgeRutaEl(ruta)}
+                ${badgeEstadoEl(n.estado)}
               </div>
-            </td>
-            <td>
-              <div style="display:flex; gap:4px;">
-                ${puedeGestionar ? `
-                <button class="btn btn-secondary btn-sm btn-gestionar"
-                        data-id="${n.id}"
-                        data-motivo="${escapeHtml(n.motivo ?? '')}"
-                        data-codigo="${escapeHtml(n.caso_codigo ?? n.id_caso)}"
-                        data-tipo="${escapeHtml(n.tipo_evento ?? '')}">
-                  <span class="material-symbols-outlined">task_alt</span> Gestionar
-                </button>` : `
-                <span class="text-xs text-muted">${n.fecha_confirmacion ? formatDate(n.fecha_confirmacion) : '—'}</span>
-                `}
+              <div style="font-size:0.875rem; font-weight:500; margin-bottom:2px;">
+                ${escapeHtml(n.persona_nombre ?? 'Sin nombre')}
               </div>
-            </td>
-          </tr>
-        `;
+              <div style="font-size:0.75rem; color:var(--color-text-muted);">
+                ${escapeHtml(n.ciudad ?? '—')} · ${timeAgo(n.fecha_generacion)}
+              </div>
+            </div>
+
+            <div class="notif-right">
+              <div class="notif-actions">
+                <button class="btn btn-ghost btn-sm btn-pdf-row"
+                        data-id="${n.id_caso}" data-codigo="${escapeHtml(n.caso_codigo ?? '')}"
+                        title="Descargar PDF">
+                  <span class="material-symbols-outlined" style="font-size:18px;">picture_as_pdf</span>
+                </button>
+              </div>
+            </div>
+          </div>`;
       }).join('');
 
-      container.innerHTML = `
-        <div class="table-wrapper">
-          <table class="table">
-            <thead>
-              <tr>
-                <th>Código caso</th>
-                <th>Tipo</th>
-                <th>Motivo</th>
-                <th>Recibida</th>
-                <th>Estado</th>
-                <th>Acción</th>
-              </tr>
-            </thead>
-            <tbody>${tbody}</tbody>
-          </table>
-        </div>
-      `;
+      // Click en fila → panel lateral
+      container.querySelectorAll('.notif-item').forEach(item => {
+        item.addEventListener('click', e => {
+          if (e.target.closest('.btn-pdf-row')) return;
+          try {
+            const n = JSON.parse(item.dataset.notif.replace(/&#39;/g,"'"));
+            mostrarDetalle(n);
+          } catch(_) {}
+        });
+      });
 
-      // Manejadores del botón gestionar
-      container.querySelectorAll('.btn-gestionar').forEach(btn => {
-        btn.addEventListener('click', () => abrirModal(btn.dataset));
+      // PDF por fila
+      container.querySelectorAll('.btn-pdf-row').forEach(btn => {
+        btn.addEventListener('click', async e => {
+          e.stopPropagation();
+          const orig = btn.innerHTML;
+          btn.disabled = true;
+          btn.innerHTML = '<span class="material-symbols-outlined" style="animation:spin 1s linear infinite;font-size:18px;">progress_activity</span>';
+          try {
+            await api.downloadBlob(`/casos/${btn.dataset.id}/pdf`, `${btn.dataset.codigo || 'caso'}-consolidado.pdf`);
+            toast.success('PDF descargado');
+          } catch(_) { toast.error('Error al generar PDF'); }
+          finally { btn.disabled = false; btn.innerHTML = orig; }
+        });
       });
 
       // Paginación
       renderPagination(
-        document.getElementById('paginacion'),
-        page,
-        notifs.length === 20 || currentPage < meta.pages,
-        loadNotificaciones
+        document.getElementById('paginacion'), page,
+        currentPage < (meta.pages ?? 1), loadNotifs
       );
 
     } catch (err) {
-      container.innerHTML = `<div class="empty-state"><div class="empty-state__title" style="color:var(--color-error);">Error: ${escapeHtml(err.message)}</div></div>`;
-    }
-  }
-
-  // ─── Modal ────────────────────────────────────────────────────────
-  function abrirModal({ id, motivo, codigo, tipo }) {
-    notifActualId      = id;
-    accionSeleccionada = '';
-    document.getElementById('modal-estado').value       = '';
-    document.getElementById('modal-observaciones').value= '';
-    document.getElementById('btn-guardar-gestion').disabled = true;
-
-    document.getElementById('modal-info').innerHTML = `
-      <div style="display:flex; gap:12px; align-items:flex-start;">
-        <span class="material-symbols-outlined" style="color:var(--color-primary-400);">info</span>
-        <div>
-          <div class="font-semibold text-sm">${escapeHtml(codigo)}</div>
-          <div class="text-xs text-muted" style="margin-top:4px;">${escapeHtml(motivo)}</div>
+      container.innerHTML = `<div class="empty-state">
+        <div class="empty-state__title" style="color:var(--color-error);">
+          Error al cargar: ${escapeHtml(err.message)}
         </div>
-      </div>
-    `;
-
-    // Reset botones de acción
-    document.getElementById('btn-confirmar').style.outline = '';
-    document.getElementById('btn-rechazar').style.outline  = '';
-
-    document.getElementById('modal-gestionar').style.display = 'grid';
-    document.getElementById('modal-observaciones').focus();
+      </div>`;
+    }
   }
 
-  function cerrarModal() {
-    document.getElementById('modal-gestionar').style.display = 'none';
-    notifActualId = null;
+  // ─── Panel lateral ────────────────────────────────────────────
+  function mostrarDetalle(n) {
+    casoActivo = n;
+    const ruta = detectarRuta(n.motivo);
+
+    document.getElementById('panel-default').style.display  = 'none';
+    document.getElementById('panel-detalle').style.display  = '';
+
+    document.getElementById('det-codigo').textContent =
+      n.caso_codigo ?? ('#' + n.id_caso);
+    document.getElementById('det-badge-ruta').innerHTML = badgeRutaEl(ruta);
+    document.getElementById('det-persona').textContent  = n.persona_nombre ?? '—';
+    document.getElementById('det-ciudad').textContent   = n.ciudad         ?? '—';
+    document.getElementById('det-fecha').textContent    =
+      n.fecha_generacion ? new Date(n.fecha_generacion).toLocaleDateString('es-CO') : '—';
+    document.getElementById('det-usuario').textContent  = n.usuario_nombre ?? '—';
+    document.getElementById('det-estado').innerHTML     = badgeEstadoEl(n.estado);
+
+    // Entidades
+    const cont = document.getElementById('det-entidades');
+    const ents  = n.entidades_notificadas ?? [];
+    cont.innerHTML = ents.length
+      ? ents.map(e => `
+          <div style="display:flex; align-items:center; gap:8px; font-size:0.8125rem;">
+            <span class="material-symbols-outlined" style="font-size:16px; color:var(--color-primary-400);">
+              check_circle
+            </span>
+            ${escapeHtml(e)}
+          </div>`).join('')
+      : `<div class="text-xs text-muted">Sin entidades registradas</div>`;
+
+    // Link ver caso
+    document.getElementById('btn-ver-caso').href =
+      `consultar-casos.html?id=${n.id_caso}`;
+
+    // PDF lateral
+    const btnPdf = document.getElementById('btn-pdf-lateral');
+    btnPdf.onclick = async () => {
+      const orig = btnPdf.innerHTML;
+      btnPdf.disabled = true;
+      btnPdf.innerHTML = '<span class="material-symbols-outlined" style="animation:spin 1s linear infinite;">progress_activity</span>';
+      try {
+        await api.downloadBlob(`/casos/${n.id_caso}/pdf`, `${n.caso_codigo || 'caso'}-consolidado.pdf`);
+        toast.success('PDF descargado');
+      } catch(_) { toast.error('Error al generar PDF'); }
+      finally { btnPdf.disabled = false; btnPdf.innerHTML = orig; }
+    };
   }
 
-  // Selección de acción: confirmar / rechazar
-  ['btn-confirmar', 'btn-rechazar'].forEach(btnId => {
-    document.getElementById(btnId).addEventListener('click', function() {
-      accionSeleccionada = this.dataset.action;
-      document.getElementById('modal-estado').value = accionSeleccionada;
-      document.getElementById('btn-guardar-gestion').disabled = false;
-
-      // Resaltar selección
-      document.getElementById('btn-confirmar').style.outline =
-        accionSeleccionada === 'confirmada' ? '2px solid #4ade80' : '';
-      document.getElementById('btn-rechazar').style.outline  =
-        accionSeleccionada === 'rechazada'  ? '2px solid #f87171' : '';
-    });
+  document.getElementById('btn-cerrar-panel').addEventListener('click', () => {
+    document.getElementById('panel-detalle').style.display = 'none';
+    document.getElementById('panel-default').style.display = '';
+    casoActivo = null;
   });
 
-  document.getElementById('btn-cerrar-modal').addEventListener('click', cerrarModal);
-  document.getElementById('btn-cancelar-modal').addEventListener('click', cerrarModal);
-
-  // Guardar gestión → PATCH /notificaciones/:id/estado (schema v2)
-  document.getElementById('btn-guardar-gestion').addEventListener('click', async () => {
-    if (!notifActualId || !accionSeleccionada) return;
-
-    const obs = document.getElementById('modal-observaciones').value.trim();
-    if (accionSeleccionada === 'rechazada' && !obs) {
-      toast.warning('Debe ingresar una observación al rechazar');
-      return;
-    }
-
-    const btn = document.getElementById('btn-guardar-gestion');
-    setLoading(btn, true);
-
-    try {
-      // endpoint v2: PATCH /notificaciones/:id/estado
-      await api.patch(`/notificaciones/${notifActualId}/estado`, {
-        estado:                 accionSeleccionada,
-        observaciones_receptor: obs || null,
-      });
-      cerrarModal();
-      toast.success(
-        accionSeleccionada === 'confirmada'
-          ? 'Notificación confirmada correctamente'
-          : 'Notificación rechazada. La Secretaría de Salud ha sido informada.'
-      );
-      loadNotificaciones(currentPage);
-    } catch (err) {
-      toast.error(err.message);
-    } finally {
-      setLoading(btn, false, '<span class="material-symbols-outlined">save</span> Guardar');
-    }
+  // ─── Modal (Escape cierra) ─────────────────────────────────────
+  document.getElementById('btn-cerrar-modal').addEventListener('click', () => {
+    document.getElementById('modal-bg').classList.remove('open');
   });
-
-  // ─── Filtros ──────────────────────────────────────────────────────
-  document.querySelectorAll('.filter-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.filter-btn').forEach(b => {
-        b.classList.remove('btn-primary');
-        b.classList.add('btn-ghost');
-      });
-      btn.classList.replace('btn-ghost', 'btn-primary');
-      filtroEstado = btn.dataset.estado;
-      loadNotificaciones(1);
-    });
-  });
-
-  ['filtro-tipo','filtro-desde','filtro-hasta'].forEach(id => {
-    document.getElementById(id).addEventListener('change', () => loadNotificaciones(1));
-  });
-
-  document.getElementById('btn-refresh').addEventListener('click', () => loadNotificaciones(currentPage));
-
-  // Cerrar modal con Escape
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') cerrarModal();
+    if (e.key === 'Escape') document.getElementById('modal-bg').classList.remove('open');
   });
 
-  loadNotificaciones();
+  // ─── Tabs de estado ───────────────────────────────────────────
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active-tab', 'btn-primary'));
+      btn.classList.add('active-tab', 'btn-primary');
+      filtroEstado = btn.dataset.estado;
+      loadNotifs(1);
+    });
+  });
+
+  // Estilo tab inicial
+  document.querySelector('.tab-btn.active-tab').classList.add('btn-primary');
+  document.querySelectorAll('.tab-btn:not(.active-tab)').forEach(b => b.classList.add('btn-ghost'));
+
+  // ─── Filtros de fecha, ruta y búsqueda ───────────────────────
+  ['filtro-ruta','filtro-desde','filtro-hasta'].forEach(id => {
+    document.getElementById(id).addEventListener('change', () => loadNotifs(1));
+  });
+  document.getElementById('filtro-busqueda').addEventListener('keydown', e => {
+    if (e.key === 'Enter') loadNotifs(1);
+  });
+  document.getElementById('btn-refresh').addEventListener('click', () => {
+    loadStats(); loadNotifs(currentPage);
+  });
+
+  // ─── Init ─────────────────────────────────────────────────────
+  loadStats();
+  loadNotifs();
 </script>
 </body>
 </html>

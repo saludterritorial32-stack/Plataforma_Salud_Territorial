@@ -1,23 +1,34 @@
+/**
+ * routes/seguimiento.ts  — Schema v2
+ *
+ * GET  /api/seguimiento/:casoId        → historial del caso
+ * POST /api/seguimiento/:casoId        → agregar entrada
+ */
+
 import { Router, Request, Response } from 'express';
-import { query, querySingle } from '../config/db';
-import { authenticateToken } from '../middleware/auth';
+import { query, querySingle }         from '../config/db';
+import { authenticateToken }          from '../middleware/auth';
 
 const router = Router();
 router.use(authenticateToken);
 
-// ─── GET /api/seguimiento/:casoId — Historial de un caso ───────────────────
+// ─── GET /api/seguimiento/:casoId ────────────────────────────
 router.get('/:casoId', async (req: Request, res: Response) => {
   try {
-    const rows = await query(
-      `SELECT s.id, s.fecha, s.tipo_seguimiento, s.descripcion,
-              s.resultado, s.proxima_cita, u.nombre_display AS registrado_por
-       FROM seguimiento s
-       JOIN usuarios u ON s.registrado_por_id = u.id
-       WHERE s.caso_id = $1
-       ORDER BY s.fecha DESC`,
+    const rows = await query<{
+      id: number; tipo_seguimiento: string; descripcion: string;
+      resultado: string | null; proxima_cita: string | null;
+      registrado_por: string | null; created_at: string;
+    }>(
+      `SELECT s.id, s.tipo_seguimiento, s.descripcion,
+              s.resultado, s.proxima_cita, s.created_at,
+              u.nombre AS registrado_por
+       FROM   public.seguimiento s
+       LEFT JOIN public.usuario u ON u.id = s.id_usuario
+       WHERE  s.id_caso = $1
+       ORDER  BY s.created_at DESC`,
       [req.params.casoId]
     );
-
     return res.json({ data: rows });
   } catch (err) {
     console.error('[Seguimiento] GET /:casoId:', err);
@@ -25,70 +36,42 @@ router.get('/:casoId', async (req: Request, res: Response) => {
   }
 });
 
-// ─── POST /api/seguimiento/:casoId — Agregar entrada ───────────────────────
+// ─── POST /api/seguimiento/:casoId ───────────────────────────
 router.post('/:casoId', async (req: Request, res: Response) => {
   try {
-    const {
-      tipo_seguimiento,
-      descripcion,
-      resultado,
-      proxima_cita,
-    } = req.body;
+    const { tipo_seguimiento, descripcion, resultado, proxima_cita, nuevo_estado } = req.body;
 
     if (!tipo_seguimiento || !descripcion) {
-      return res.status(400).json({
-        error: 'Tipo de seguimiento y descripción son requeridos',
-      });
+      return res.status(400).json({ error: 'Tipo y descripción son requeridos' });
     }
 
-    const result = await querySingle<{ id: number }>(
-      `INSERT INTO seguimiento
-         (caso_id, tipo_seguimiento, descripcion, resultado, proxima_cita,
-          registrado_por_id, fecha)
-       VALUES ($1, $2, $3, $4, $5, $6, NOW())
+    const inserted = await querySingle<{ id: number }>(
+      `INSERT INTO public.seguimiento
+         (id_caso, tipo_seguimiento, descripcion, resultado, proxima_cita, id_usuario)
+       VALUES ($1, $2, $3, $4, $5, $6)
        RETURNING id`,
       [
         req.params.casoId,
         tipo_seguimiento,
         descripcion,
-        resultado ?? null,
+        resultado   ?? null,
         proxima_cita ?? null,
         req.user!.id_usuario,
       ]
     );
 
     // Actualizar estado del caso si se indica
-    if (req.body.nuevo_estado) {
+    if (nuevo_estado && ['pendiente','en_proceso','cerrado'].includes(nuevo_estado)) {
       await querySingle(
-        `UPDATE casos SET estado = $1, updated_at = NOW() WHERE id = $2`,
-        [req.body.nuevo_estado, req.params.casoId]
+        `UPDATE public.caso SET estado = $1, updated_at = NOW() WHERE id = $2`,
+        [nuevo_estado, req.params.casoId]
       );
     }
 
-    return res.status(201).json({ id: result!.id, message: 'Seguimiento registrado' });
+    return res.status(201).json({ id: inserted!.id });
   } catch (err) {
     console.error('[Seguimiento] POST /:casoId:', err);
     return res.status(500).json({ error: 'Error al registrar seguimiento' });
-  }
-});
-
-// ─── GET /api/seguimiento/:casoId/:id — Entrada específica ─────────────────
-router.get('/:casoId/:id', async (req: Request, res: Response) => {
-  try {
-    const row = await querySingle<any>(
-      `SELECT s.*, u.nombre_display AS registrado_por
-       FROM seguimiento s
-       JOIN usuarios u ON s.registrado_por_id = u.id
-       WHERE s.id = $1 AND s.caso_id = $2`,
-      [req.params.id, req.params.casoId]
-    );
-
-    if (!row) return res.status(404).json({ error: 'Entrada de seguimiento no encontrada' });
-
-    return res.json(row);
-  } catch (err) {
-    console.error('[Seguimiento] GET /:casoId/:id:', err);
-    return res.status(500).json({ error: 'Error al obtener entrada de seguimiento' });
   }
 });
 

@@ -209,58 +209,63 @@
   const user = requireAuth();
   populateUserUI();
 
-  // Ocultar secciones admin para entidades externas
-  if (user && user.rol_entidad !== 'secretaria_salud') {
+  // Ocultar secciones admin si no es super_usuario
+  if (user && !user.id_superusuario) {
     document.querySelectorAll('[data-require-admin]').forEach(el => el.style.display = 'none');
-    document.getElementById('charts-row').style.gridTemplateColumns = '1fr';
+    const chartsRow = document.getElementById('charts-row');
+    if (chartsRow) chartsRow.style.gridTemplateColumns = '1fr';
   }
 
-  // ─── Cargar dashboard ─────────────────────────────────────────────
+  // ─── Cargar dashboard ───────────────────────────────────────────
   async function loadDashboard() {
     try {
-      // endpoint v2: /dashboard/stats (solo admin) | /notificaciones (todos)
+      // Cargar stats de casos (disponible para todos)
       const [statsData, notifData] = await Promise.allSettled([
-        user.rol_entidad === 'secretaria_salud'
-          ? api.get('/dashboard/stats')
-          : Promise.resolve(null),
-        api.get('/notificaciones', { estado: 'pendiente', limit: 10 }),
+        api.get('/casos/meta/stats'),
+        api.get('/notificaciones', { estado: 'en_proceso', limit: 5, page: 1 }),
       ]);
 
-      // ── KPIs (solo admin)
+      // ── KPIs
       if (statsData.status === 'fulfilled' && statsData.value) {
         const s = statsData.value;
-        document.getElementById('kpi-total').textContent    = s.total_casos ?? 0;
-        document.getElementById('kpi-abiertos').textContent = s.casos_abiertos ?? 0;
-        document.getElementById('kpi-notif').textContent    = s.notificaciones_pendientes ?? 0;
-        document.getElementById('kpi-cerrados').textContent = s.casos_cerrados ?? 0;
+        const total     = parseInt(s.total      ?? 0);
+        const pendiente = parseInt(s.pendiente   ?? 0);
+        const enProceso = parseInt(s.en_proceso  ?? 0);
+        const cerrado   = parseInt(s.cerrado     ?? 0);
 
-        // Badge nav
-        if (s.notificaciones_pendientes > 0) {
-          const badge = document.getElementById('notif-badge');
-          badge.textContent = s.notificaciones_pendientes;
-          badge.style.display = '';
-        }
+        const kpiTotal    = document.getElementById('kpi-total');
+        const kpiAbiertos = document.getElementById('kpi-abiertos');
+        const kpiNotif    = document.getElementById('kpi-notif');
+        const kpiCerrados = document.getElementById('kpi-cerrados');
 
-        // Gráfico tipos (schema v2: violencia/sustancias/suicidio)
-        renderTipos('chart-tipos', s.por_tipo);
-        renderTendencia('chart-tendencia', s.tendencia_mensual ?? []);
+        if (kpiTotal)    kpiTotal.textContent    = total;
+        if (kpiAbiertos) kpiAbiertos.textContent = pendiente + enProceso;
+        if (kpiNotif)    kpiNotif.textContent    = enProceso;
+        if (kpiCerrados) kpiCerrados.textContent = cerrado;
 
-        // Últimos casos
+        // ── Distribución por tipo (gráfico de barras)
+        if (s.por_tipo) renderTipos('chart-tipos', s.por_tipo);
+
+        // ── Tendencia mensual
+        if (s.tendencia?.length) renderTendencia('chart-tendencia', s.tendencia);
+
+        // ── Últimos casos
         loadUltimosCasos();
       }
 
-      // ── Notificaciones pendientes (todos los roles)
+      // ── Pendientes de Confirmar
       if (notifData.status === 'fulfilled' && notifData.value) {
-        const notifs = notifData.value.data ?? [];
-        const pending = notifData.value.meta?.pendientes_propias ?? 0;
-
-        if (pending > 0) {
-          document.getElementById('notif-badge').textContent = pending;
-          document.getElementById('notif-badge').style.display = '';
-          document.getElementById('kpi-notif').textContent = pending;
+        const pendientes = notifData.value.data ?? [];
+        renderNotifRecientes(pendientes);
+      } else {
+        // Intentar cargar pendientes con endpoint de notificaciones stats
+        try {
+          const statsN = await api.get('/notificaciones/stats');
+          const n = statsN.en_proceso ?? 0;
+          if (n === 0) renderNotifRecientes([]);
+        } catch(_) {
+          renderNotifRecientes([]);
         }
-
-        renderNotifRecientes(notifs);
       }
 
     } catch (err) {
@@ -273,59 +278,87 @@
       const data = await api.get('/casos', { limit: 5, page: 1 });
       const rows = data.data ?? [];
       const tbody = document.getElementById('tbody-ultimos');
+      if (!tbody) return;
 
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted" style="padding:24px;">Sin casos registrados</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted" style="padding:24px;">Sin casos registrados</td></tr>`;
         return;
       }
 
       tbody.innerHTML = rows.map(c => `
         <tr>
           <td style="font-family:var(--font-mono); font-size:0.8rem;">${escapeHtml(c.codigo ?? '—')}</td>
-          <td>${badgeTipoEvento(c.tipo_evento)}</td>
+          <td>${escapeHtml(c.nombre ?? '—')}</td>
           <td>${badgeEstadoCaso(c.estado)}</td>
-          <td>
-            ${parseInt(c.notif_pendientes ?? 0) > 0
-              ? `<span class="badge badge-estado-pendiente">${c.notif_pendientes}</span>`
-              : '<span class="text-muted">—</span>'}
-          </td>
-          <td class="text-xs text-muted">${formatDate(c.fecha_registro)}</td>
+          <td class="text-xs text-muted">${formatDate(c.fecha ?? c.created_at)}</td>
         </tr>
       `).join('');
-    } catch { /* silenciar error de tabla */ }
+    } catch { /* silenciar */ }
   }
 
   function renderNotifRecientes(notifs) {
     const panel = document.getElementById('panel-notif-recientes');
-    if (!notifs.length) {
+    if (!panel) return;
+
+    if (!notifs || !notifs.length) {
       panel.innerHTML = `<div class="empty-state" style="padding:24px;">
         <span class="material-symbols-outlined" style="color:var(--color-success);">check_circle</span>
         <div class="empty-state__title">Sin pendientes</div>
-        <div class="empty-state__desc">Todas las notificaciones están confirmadas.</div>
+        <div class="empty-state__desc">Todos los casos están gestionados.</div>
       </div>`;
       return;
     }
-    panel.innerHTML = notifs.map(n => `
-      <div style="padding:12px 16px; border-top:1px solid var(--color-border);">
-        <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-          <span style="width:8px;height:8px;border-radius:50%;background:var(--color-warning);flex-shrink:0;"></span>
-          <span class="text-sm font-semibold">${escapeHtml(n.caso_codigo ?? n.id_caso)}</span>
-          ${badgeTipoEvento(n.tipo_evento ?? '')}
-        </div>
-        <div class="text-xs text-muted" style="padding-left:16px;">
-          ${escapeHtml(n.motivo ?? '—')} · ${timeAgo(n.fecha_generacion)}
-        </div>
-      </div>
-    `).join('');
+
+    // Detectar ruta del campo 'motivo' (nombre del caso)
+    function detectRuta(motivo) {
+      const m = (motivo ?? '').toLowerCase();
+      if (m.includes('violencia'))  return { label: 'Violencia',    icon: 'warning',     color: 'var(--color-violencia)'    };
+      if (m.includes('sustancias')) return { label: 'Sustancias',   icon: 'science',     color: 'var(--color-sustancias)'   };
+      if (m.includes('suicida') || m.includes('suicidio')) return { label: 'C. Suicida', icon: 'psychology', color: 'var(--color-suicidio)' };
+      if (m.includes('discapacidad')) return { label: 'Discapacidad', icon: 'accessible', color: 'var(--color-discapacidad)' };
+      return { label: 'General', icon: 'notifications', color: 'var(--color-primary-400)' };
+    }
+
+    panel.innerHTML = notifs.map(n => {
+      const ruta = detectRuta(n.motivo);
+      return `
+        <a href="consultar-casos.html" style="text-decoration:none; color:inherit;"
+           onclick="sessionStorage.setItem('cs_buscar_caso','${n.id_caso}')">
+          <div style="padding:12px 16px; border-top:1px solid var(--color-border);
+                      transition:background var(--transition-fast);"
+               onmouseover="this.style.background='var(--color-surface-2)'"
+               onmouseout="this.style.background=''">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+              <span class="material-symbols-outlined" style="font-size:16px; color:${ruta.color}; flex-shrink:0;">
+                ${ruta.icon}
+              </span>
+              <span class="text-sm font-semibold" style="font-family:var(--font-mono);">
+                ${escapeHtml(n.caso_codigo ?? ('#' + n.id_caso))}
+              </span>
+              <span class="badge" style="font-size:0.68rem; padding:2px 6px; background:${ruta.color}20; color:${ruta.color};">
+                ${ruta.label}
+              </span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="text-xs text-muted" style="max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                ${escapeHtml(n.persona_nombre ?? '—')}
+              </span>
+              <span class="text-xs text-muted">${timeAgo(n.fecha_generacion)}</span>
+            </div>
+          </div>
+        </a>`;
+    }).join('');
   }
+
 
   // ─── Gráfico: distribución por tipo ──────────────────────────────
   function renderTipos(containerId, porTipo) {
     const container = document.getElementById(containerId);
     const tipos = [
-      { key: 'violencia',  label: 'Violencia',  color: 'var(--color-violencia)'  },
-      { key: 'sustancias', label: 'Sustancias',  color: 'var(--color-sustancias)' },
-      { key: 'suicidio',   label: 'Suicidio',    color: 'var(--color-suicidio)'   },
+      { key: 'violencia',    label: 'Violencia',    color: 'var(--color-violencia)'    },
+      { key: 'sustancias',   label: 'Sustancias',   color: 'var(--color-sustancias)'   },
+      { key: 'suicidio',     label: 'C. Suicida',   color: 'var(--color-suicidio)'     },
+      { key: 'discapacidad', label: 'Discapacidad', color: 'var(--color-discapacidad)' },
     ];
     if (!porTipo) {
       container.innerHTML = '<div class="empty-state"><span class="material-symbols-outlined">inbox</span><div class="empty-state__title">Sin datos</div></div>';

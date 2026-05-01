@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Consultar Casos — Clinical Slate</title>
+  <link rel="stylesheet" href="../css/clinical-slate.css">
+  <script>window.API_BASE_URL = 'http://localhost:3000/api';</script>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar__brand"><div class="sidebar__logo"><span class="material-symbols-outlined icon-filled">local_hospital</span></div><div><div class="sidebar__title">Clinical Slate</div><div class="sidebar__subtitle">Secretaría de Salud</div></div></div>
+    <nav class="sidebar__nav">
+      <div class="nav-section">
+        <a href="dashboard.html" class="nav-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
+        <a href="consultar-casos.html" class="nav-item active"><span class="material-symbols-outlined">folder_open</span>Casos</a>
+        <a href="notificaciones.html" class="nav-item"><span class="material-symbols-outlined">notifications</span>Notificaciones</a>
+        <a href="caso-paso1-info-inicial.html" class="nav-item" data-require-entidad="SECRETARIA_SALUD,IPS,POLICIA_NACIONAL"><span class="material-symbols-outlined">add_circle</span>Nuevo Caso</a>
+        <a href="seguimiento.html" class="nav-item"><span class="material-symbols-outlined">timeline</span>Seguimiento</a>
+        <a href="atencion-salud.html" class="nav-item"><span class="material-symbols-outlined">medical_services</span>Atención</a>
+        <a href="reportes.html" class="nav-item"><span class="material-symbols-outlined">bar_chart</span>Reportes</a>
+      </div>
+    </nav>
+    <div class="sidebar__footer"><div class="user-card"><div class="user-avatar"><span class="material-symbols-outlined">person</span></div><div class="user-info"><div class="user-info__name" data-user-nombre>—</div><div class="user-info__entity" data-user-entidad></div></div><button class="btn btn-ghost btn-sm" onclick="logout()"><span class="material-symbols-outlined" style="font-size:18px;">logout</span></button></div></div>
+  </aside>
+
+  <header class="topbar">
+    <div class="topbar__title">Consultar Casos</div>
+    <div class="topbar__actions">
+      <a href="caso-paso1-info-inicial.html" class="btn btn-primary btn-sm" id="btn-nuevo-caso" style="display:none;">
+        <span class="material-symbols-outlined">add</span> Nuevo Caso
+      </a>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- Filtros -->
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card__body" style="padding:14px 20px;">
+        <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;">
+          <div class="form-group" style="margin:0; flex:1; min-width:140px;">
+            <label class="form-label">Ruta de Atención</label>
+            <select id="filter-ruta" class="form-control">
+              <option value="">Todas</option>
+              <option value="VIOLENCIA">Violencia</option>
+              <option value="SUSTANCIAS_PSICOACTIVAS">Sustancias</option>
+              <option value="CONDUCTA_SUICIDA">Conducta Suicida</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0; flex:1; min-width:140px;">
+            <label class="form-label">Estado</label>
+            <select id="filter-estado" class="form-control">
+              <option value="">Todos</option>
+              <option value="ABIERTO">Abierto</option>
+              <option value="EN_PROCESO">En Proceso</option>
+              <option value="CERRADO">Cerrado</option>
+              <option value="BORRADOR">Borrador</option>
+            </select>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btn-buscar">
+            <span class="material-symbols-outlined">search</span> Buscar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla de casos -->
+    <div class="card">
+      <div class="card__header">
+        <h2 class="card__title"><span class="material-symbols-outlined">folder_open</span>Listado de Casos</h2>
+        <span class="text-xs text-muted" id="total-label">—</span>
+      </div>
+      <div class="table-wrapper">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Ruta</th>
+              <th>Estado</th>
+              <th>Sector</th>
+              <th>Fecha</th>
+              <th>Creado por</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-casos">
+            <tr><td colspan="7" class="text-center text-muted" style="padding:32px;">Cargando casos...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card__footer" id="paginacion" style="display:flex; justify-content:center; gap:8px;"></div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  const user = requireAuth();
+  populateUserUI();
+
+  // Mostrar botón nuevo caso según permiso
+  if (canCreateCasos(user)) {
+    document.getElementById('btn-nuevo-caso').style.display = '';
+  }
+
+  let currentPage = 1;
+
+  async function loadCasos(page = 1) {
+    currentPage = page;
+    const tbody = document.getElementById('tabla-casos');
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted" style="padding:32px;">Cargando...</td></tr>`;
+
+    try {
+      const params = {
+        page,
+        limit: 20,
+        ruta:   document.getElementById('filter-ruta').value || undefined,
+        estado: document.getElementById('filter-estado').value || undefined,
+      };
+      Object.keys(params).forEach(k => params[k] === undefined && delete params[k]);
+
+      const data = await api.get('/casos', params);
+      const casos = data.data ?? [];
+
+      document.getElementById('total-label').textContent =
+        casos.length ? `Página ${page} — ${casos.length} registros` : '';
+
+      if (!casos.length) {
+        tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><span class="material-symbols-outlined">folder_off</span><div class="empty-state__title">Sin casos</div><div class="empty-state__desc">No se encontraron casos con los filtros aplicados.</div></div></td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = casos.map(c => `
+        <tr>
+          <td><span class="font-semibold" style="font-family:var(--font-mono); font-size:0.8rem;">${escapeHtml(c.codigo_caso)}</span></td>
+          <td>${badgeRuta(c.ruta_atencion)}</td>
+          <td>${badgeEstado(c.estado)}</td>
+          <td><span class="text-sm">${c.sector_geografico}</span></td>
+          <td><span class="text-sm text-muted">${formatDate(c.fecha_creacion)}</span></td>
+          <td><span class="text-sm">${escapeHtml(c.creado_por ?? '—')}</span></td>
+          <td>
+            <div class="actions">
+              <a href="seguimiento.html?caso=${c.id}" class="btn btn-ghost btn-sm" title="Ver seguimiento">
+                <span class="material-symbols-outlined">timeline</span>
+              </a>
+              <a href="atencion-salud.html?caso=${c.id}" class="btn btn-ghost btn-sm" title="Atención en salud">
+                <span class="material-symbols-outlined">medical_services</span>
+              </a>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+
+      renderPagination(
+        document.getElementById('paginacion'),
+        page,
+        casos.length === 20,
+        loadCasos
+      );
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">Error al cargar casos: ${escapeHtml(err.message)}</td></tr>`;
+    }
+  }
+
+  document.getElementById('btn-buscar').addEventListener('click', () => loadCasos(1));
+  loadCasos();
+</script>
+</body>
+</html>

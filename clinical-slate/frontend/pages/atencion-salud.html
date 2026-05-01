@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Atención en Salud — Clinical Slate</title>
+  <link rel="stylesheet" href="../css/clinical-slate.css">
+  <script>window.API_BASE_URL = 'http://localhost:3000/api';</script>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar__brand"><div class="sidebar__logo"><span class="material-symbols-outlined icon-filled">local_hospital</span></div><div><div class="sidebar__title">Clinical Slate</div><div class="sidebar__subtitle">Secretaría de Salud</div></div></div>
+    <nav class="sidebar__nav"><div class="nav-section"><a href="dashboard.html" class="nav-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a><a href="consultar-casos.html" class="nav-item"><span class="material-symbols-outlined">folder_open</span>Casos</a><a href="notificaciones.html" class="nav-item"><span class="material-symbols-outlined">notifications</span>Notificaciones</a><a href="seguimiento.html" class="nav-item"><span class="material-symbols-outlined">timeline</span>Seguimiento</a><a href="atencion-salud.html" class="nav-item active"><span class="material-symbols-outlined">medical_services</span>Atención</a><a href="reportes.html" class="nav-item"><span class="material-symbols-outlined">bar_chart</span>Reportes</a></div></nav>
+    <div class="sidebar__footer"><div class="user-card"><div class="user-avatar"><span class="material-symbols-outlined">person</span></div><div class="user-info"><div class="user-info__name" data-user-nombre>—</div><div class="user-info__entity" data-user-entidad></div></div><button class="btn btn-ghost btn-sm" onclick="logout()"><span class="material-symbols-outlined" style="font-size:18px;">logout</span></button></div></div>
+  </aside>
+  <header class="topbar"><div class="topbar__title">Atención en Salud</div></header>
+  <main class="main-content">
+    <div style="display:grid;grid-template-columns:280px 1fr;gap:16px;align-items:start;">
+      <div class="card">
+        <div class="card__header"><h3 class="card__title"><span class="material-symbols-outlined">search</span>Buscar Caso</h3></div>
+        <div class="card__body">
+          <div class="form-group"><input type="text" id="caso-id-input" class="form-control" placeholder="ID del caso"></div>
+          <button class="btn btn-primary w-full" id="btn-buscar-caso"><span class="material-symbols-outlined">search</span> Buscar</button>
+        </div>
+      </div>
+      <div>
+        <div class="card" id="form-card" style="display:none;margin-bottom:16px;">
+          <div class="card__header"><h2 class="card__title"><span class="material-symbols-outlined">add</span>Registrar Atención</h2></div>
+          <div class="card__body">
+            <form id="form-atencion">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label required" for="tipo_atencion">Tipo de Atención</label>
+                  <select id="tipo_atencion" class="form-control" required>
+                    <option value="">Seleccione...</option>
+                    <option value="Urgencias">Urgencias</option>
+                    <option value="Consulta externa">Consulta externa</option>
+                    <option value="Hospitalización">Hospitalización</option>
+                    <option value="Psicología">Psicología</option>
+                    <option value="Psiquiatría">Psiquiatría</option>
+                    <option value="Trabajo social">Trabajo social</option>
+                    <option value="Rehabilitación">Rehabilitación</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="diagnostico_cie10">CIE-10</label>
+                  <input type="text" id="diagnostico_cie10" class="form-control" placeholder="Ej: F32.0" maxlength="10">
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label required" for="descripcion_atencion">Descripción</label>
+                <textarea id="descripcion_atencion" class="form-control" rows="3" required></textarea>
+              </div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label" for="medico_responsable">Médico Responsable</label>
+                  <input type="text" id="medico_responsable" class="form-control">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="remision_a">Remisión A</label>
+                  <input type="text" id="remision_a" class="form-control">
+                </div>
+              </div>
+              <button type="button" class="btn btn-primary" id="btn-guardar-atencion">
+                <span class="material-symbols-outlined">save</span> Guardar
+              </button>
+            </form>
+          </div>
+        </div>
+        <div class="card" id="historial-card" style="display:none;">
+          <div class="card__header"><h2 class="card__title"><span class="material-symbols-outlined">history</span>Historial de Atenciones</h2></div>
+          <div id="atencion-lista"></div>
+        </div>
+        <div id="empty-prompt" class="card">
+          <div class="empty-state" style="padding:48px;"><span class="material-symbols-outlined">medical_services</span><div class="empty-state__title">Busque un caso</div></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  const user = requireAuth(); populateUserUI();
+  let casoActualId = null;
+  const puedeRegistrar = ['IPS','EAPB','SECRETARIA_SALUD'].includes(user?.entidad);
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('caso')) { document.getElementById('caso-id-input').value = urlParams.get('caso'); setTimeout(buscarCaso,500); }
+
+  async function buscarCaso() {
+    const input = document.getElementById('caso-id-input').value.trim();
+    if (!input) return;
+    try {
+      const caso = await api.get(`/casos/${input}`);
+      casoActualId = caso.id;
+      document.getElementById('empty-prompt').style.display = 'none';
+      if (puedeRegistrar) document.getElementById('form-card').style.display = '';
+      document.getElementById('historial-card').style.display = '';
+      await loadAtenciones(caso.id);
+    } catch(err) { toast.error('Caso no encontrado: ' + err.message); }
+  }
+
+  async function loadAtenciones(casoId) {
+    const lista = document.getElementById('atencion-lista');
+    try {
+      const data = await api.get(`/atencion/${casoId}`);
+      const items = data.data ?? [];
+      if (!items.length) { lista.innerHTML = `<div class="empty-state" style="padding:32px;"><span class="material-symbols-outlined">medical_services</span><div class="empty-state__title">Sin atenciones</div></div>`; return; }
+      lista.innerHTML = items.map(a => `
+        <div style="padding:14px 20px;border-top:1px solid var(--color-border);">
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+            <span class="font-semibold text-sm">${escapeHtml(a.tipo_atencion)}</span>
+            <span class="text-xs text-muted">${formatDateTime(a.fecha_atencion)}</span>
+          </div>
+          ${a.diagnostico_cie10 ? `<span class="badge" style="background:rgba(13,121,193,0.15);color:var(--color-primary-300);margin-bottom:6px;">${escapeHtml(a.diagnostico_cie10)}</span>` : ''}
+          <p class="text-sm">${escapeHtml(a.descripcion_atencion)}</p>
+          ${a.medico_responsable ? `<div class="text-xs text-muted">Médico: ${escapeHtml(a.medico_responsable)}</div>` : ''}
+          ${a.remision_a ? `<div class="text-xs" style="color:var(--color-primary-300);">Remisión: ${escapeHtml(a.remision_a)}</div>` : ''}
+        </div>`).join('');
+    } catch(err) { lista.textContent = 'Error: ' + err.message; }
+  }
+
+  document.getElementById('btn-buscar-caso').addEventListener('click', buscarCaso);
+  document.getElementById('caso-id-input').addEventListener('keydown', e => { if(e.key==='Enter') buscarCaso(); });
+
+  document.getElementById('btn-guardar-atencion').addEventListener('click', async () => {
+    if (!casoActualId) return;
+    const tipo = document.getElementById('tipo_atencion').value;
+    const desc = document.getElementById('descripcion_atencion').value.trim();
+    if (!tipo || !desc) { toast.error('Tipo y descripción requeridos'); return; }
+    const btn = document.getElementById('btn-guardar-atencion');
+    setLoading(btn, true);
+    try {
+      await api.post(`/atencion/${casoActualId}`, {
+        tipo_atencion: tipo, descripcion_atencion: desc,
+        diagnostico_cie10: document.getElementById('diagnostico_cie10').value.trim() || null,
+        medico_responsable: document.getElementById('medico_responsable').value.trim() || null,
+        remision_a: document.getElementById('remision_a').value.trim() || null,
+      });
+      toast.success('Atención registrada'); document.getElementById('form-atencion').reset();
+      setLoading(btn, false); await loadAtenciones(casoActualId);
+    } catch(err) { toast.error(err.message); setLoading(btn, false); }
+  });
+</script>
+</body>
+</html>

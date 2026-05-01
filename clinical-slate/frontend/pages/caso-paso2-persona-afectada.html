@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nuevo Caso — Paso 2 — Clinical Slate</title>
+  <link rel="stylesheet" href="../css/clinical-slate.css">
+  <script>window.API_BASE_URL = 'http://localhost:3000/api';</script>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar__brand">
+      <div class="sidebar__logo"><span class="material-symbols-outlined icon-filled">local_hospital</span></div>
+      <div><div class="sidebar__title">Clinical Slate</div><div class="sidebar__subtitle">Secretaría de Salud</div></div>
+    </div>
+    <nav class="sidebar__nav">
+      <div class="nav-section">
+        <a href="dashboard.html" class="nav-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
+        <a href="consultar-casos.html" class="nav-item"><span class="material-symbols-outlined">folder_open</span>Casos</a>
+        <a href="notificaciones.html" class="nav-item"><span class="material-symbols-outlined">notifications</span>Notificaciones</a>
+        <a href="caso-paso1-info-inicial.html" class="nav-item active"><span class="material-symbols-outlined">add_circle</span>Nuevo Caso</a>
+      </div>
+    </nav>
+    <div class="sidebar__footer">
+      <div class="user-card">
+        <div class="user-avatar"><span class="material-symbols-outlined">person</span></div>
+        <div class="user-info">
+          <div class="user-info__name" data-user-nombre>—</div>
+          <div class="user-info__entity" data-user-entidad></div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="logout()"><span class="material-symbols-outlined" style="font-size:18px;">logout</span></button>
+      </div>
+    </div>
+  </aside>
+
+  <header class="topbar">
+    <div>
+      <div class="topbar__title">Registrar Nuevo Caso</div>
+      <span class="text-xs text-muted" id="caso-codigo-header"></span>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- STEPPER -->
+    <div class="stepper">
+      <div class="step step--done">
+        <div style="display:flex;flex-direction:column;align-items:center;">
+          <div class="step__indicator"><span class="material-symbols-outlined" style="font-size:16px;">check</span></div>
+          <div class="step__label">Info Inicial</div>
+        </div>
+        <div class="step__connector"></div>
+      </div>
+      <div class="step step--active">
+        <div style="display:flex;flex-direction:column;align-items:center;">
+          <div class="step__indicator">2</div>
+          <div class="step__label">Persona Afectada</div>
+        </div>
+        <div class="step__connector"></div>
+      </div>
+      <div class="step"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator">3</div><div class="step__label">Acudiente / Agresor</div></div><div class="step__connector"></div></div>
+      <div class="step"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator">4</div><div class="step__label">Detalle Ruta</div></div><div class="step__connector"></div></div>
+      <div class="step"><div style="display:flex;flex-direction:column;align-items:center;"><div class="step__indicator">5</div><div class="step__label">Resultado</div></div></div>
+    </div>
+
+    <div class="card" style="max-width:720px; margin:0 auto;">
+      <div class="card__header">
+        <h2 class="card__title">
+          <span class="material-symbols-outlined">person</span>
+          Paso 2 — Datos de la Persona Afectada
+        </h2>
+        <span class="badge badge-abierto" style="font-size:0.7rem;">
+          <span class="material-symbols-outlined" style="font-size:12px;">lock</span>
+          Datos cifrados
+        </span>
+      </div>
+      <div class="card__body">
+        <p class="text-xs text-muted" style="margin-bottom:16px;">
+          <span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle;">shield</span>
+          Los datos de la persona afectada se almacenan cifrados con AES-256-GCM.
+        </p>
+
+        <form id="form-paso2" novalidate>
+          <div class="form-group">
+            <label class="form-label required" for="persona_nombre">Nombre Completo</label>
+            <input type="text" id="persona_nombre" class="form-control" placeholder="Nombre y apellidos" required>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label required" for="persona_tipo_doc">Tipo de Documento</label>
+              <select id="persona_tipo_doc" class="form-control" required>
+                <option value="">Seleccione...</option>
+                <option value="CC">Cédula de Ciudadanía</option>
+                <option value="TI">Tarjeta de Identidad</option>
+                <option value="RC">Registro Civil</option>
+                <option value="CE">Cédula de Extranjería</option>
+                <option value="PA">Pasaporte</option>
+                <option value="NIT">NIT</option>
+                <option value="SIN_DOC">Sin documento</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="persona_num_doc">Número de Documento</label>
+              <input type="text" id="persona_num_doc" class="form-control" placeholder="Número">
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="persona_fecha_nac">Fecha de Nacimiento</label>
+              <input type="date" id="persona_fecha_nac" class="form-control">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="persona_sexo">Sexo</label>
+              <select id="persona_sexo" class="form-control">
+                <option value="">Seleccione...</option>
+                <option value="Masculino">Masculino</option>
+                <option value="Femenino">Femenino</option>
+                <option value="Intersexual">Intersexual</option>
+                <option value="Sin dato">Sin dato</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="persona_genero">Género</label>
+              <select id="persona_genero" class="form-control">
+                <option value="">Seleccione...</option>
+                <option value="Hombre">Hombre</option>
+                <option value="Mujer">Mujer</option>
+                <option value="No binario">No binario</option>
+                <option value="Transmasculino">Transmasculino</option>
+                <option value="Transfemenino">Transfemenino</option>
+                <option value="Prefiere no decir">Prefiere no decir</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="persona_etnia">Pertenencia Étnica</label>
+              <select id="persona_etnia" class="form-control">
+                <option value="">Seleccione...</option>
+                <option value="Sin pertenencia étnica">Sin pertenencia étnica</option>
+                <option value="Indígena">Indígena</option>
+                <option value="Afrocolombiano">Afrocolombiano/a</option>
+                <option value="Raizal">Raizal</option>
+                <option value="Palenquero">Palenquero</option>
+                <option value="Rom/Gitano">Rom / Gitano</option>
+              </select>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="card__footer" style="display:flex;justify-content:space-between;">
+        <a href="caso-paso1-info-inicial.html" class="btn btn-secondary">
+          <span class="material-symbols-outlined">arrow_back</span> Anterior
+        </a>
+        <button class="btn btn-primary" id="btn-siguiente">
+          Siguiente <span class="material-symbols-outlined">arrow_forward</span>
+        </button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  requireAuth();
+  populateUserUI();
+
+  const casoId = sessionStorage.getItem('cs_caso_id');
+  if (!casoId) window.location.href = 'caso-paso1-info-inicial.html';
+
+  document.getElementById('caso-codigo-header').textContent =
+    sessionStorage.getItem('cs_caso_codigo') ?? '';
+
+  document.getElementById('btn-siguiente').addEventListener('click', async () => {
+    const nombre = document.getElementById('persona_nombre').value.trim();
+    if (!nombre) { toast.error('El nombre de la persona afectada es requerido'); return; }
+
+    const btn = document.getElementById('btn-siguiente');
+    setLoading(btn, true);
+
+    try {
+      await api.patch(`/casos/${casoId}/persona`, {
+        nombre,
+        tipo_documento: document.getElementById('persona_tipo_doc').value || null,
+        numero_documento: document.getElementById('persona_num_doc').value.trim() || null,
+        fecha_nacimiento: document.getElementById('persona_fecha_nac').value || null,
+        sexo: document.getElementById('persona_sexo').value || null,
+        genero: document.getElementById('persona_genero').value || null,
+        etnia: document.getElementById('persona_etnia').value || null,
+      });
+      window.location.href = 'caso-paso3-acudiente-agresor.html';
+    } catch (err) {
+      toast.error(err.message ?? 'Error al guardar');
+      setLoading(btn, false);
+    }
+  });
+</script>
+</body>
+</html>
